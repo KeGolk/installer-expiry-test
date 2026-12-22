@@ -15,7 +15,7 @@ for f in pkgs/*.pkg; do
   go_to "$day"
   echo "Clock: $(date -u +%Y-%m-%d)" > "out/$name.txt"
   open -F "$f" 2>> "out/$name.txt" &  # waits until somebody closes a warning, so it must not hold up the rest
-  limit 60 ./words 25 com.apple.installer com.apple.coreservices.uiagent >> "out/$name.txt" 2>&1
+  limit 90 ./words 60 com.apple.installer com.apple.coreservices.uiagent >> "out/$name.txt" 2>&1
   killall -9 Installer CoreServicesUIAgent open 2>/dev/null
   back_to_now "$day"
   echo "$(date -u +%H:%M:%S) $name done"

@@ -21,7 +21,7 @@ def read(text):
     lines = list(dict.fromkeys(line.strip() for line in text.splitlines()))
     if 'Shown by com.apple.installer:' in first and '(Continue)' in first:
         what = 'opens'
-    elif 'Shown by com.apple.coreservices.uiagent:' in first:
+    elif 'Shown by com.apple.coreservices.uiagent:' in first and WARNING.search(first):
         what = 'blocked'
     else:
         what = 'could not tell'
@@ -63,8 +63,10 @@ def report(rows, day, macos):
             some = [r for r in rows if r['kind'].startswith(start)]
             fine = [r for r in some if r['what'] == 'opens' and not r['warning']]
             stuck = [r['name'] for r in fine if not r['goes_on']]
+            unsure = [r['name'] for r in some if r['what'] == 'could not tell']
             out.append(f"- {text}: {len(fine)} of {len(some)} open without a warning about the signature"
-                       + (f", but Installer does not go on with {', '.join(stuck)}." if stuck else ', and Installer goes on.'))
+                       + (f", but Installer does not go on with {', '.join(stuck)}" if stuck else ', and Installer goes on')
+                       + (f". Could not tell: {', '.join(unsure)}." if unsure else '.'))
     return '\n'.join(out) + '\n', good
 
 

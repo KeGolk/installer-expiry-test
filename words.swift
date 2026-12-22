@@ -1,5 +1,5 @@
-// Waits until one of the given programs shows a window, prints the words and buttons in it,
-// then clicks Continue once, if there is such a button, and prints what comes next.
+// Waits until one of the given programs shows a window and is done verifying the file, prints the words
+// and buttons in it, then clicks Continue once, if there is such a button, and prints what comes next.
 // Usage: words SECONDS BUNDLE-ID...
 import AppKit
 import ApplicationServices
@@ -56,10 +56,14 @@ func words(_ ids: [String]) -> String {
 func pause(_ seconds: Double) { RunLoop.current.run(until: Date().addingTimeInterval(seconds)) }
 
 let ids = Array(CommandLine.arguments.dropFirst(2))
-let tries = Int((Double(CommandLine.arguments[1]) ?? 20) * 2)
+var tries = Int((Double(CommandLine.arguments[1]) ?? 20) * 2)
 if !AXIsProcessTrusted() { print("not allowed to read windows") }
-for _ in 0..<tries where windows(ids).isEmpty { pause(0.5) }
-pause(3)  // let the window finish drawing
+func wait() {
+    while tries > 0, windows(ids).isEmpty || words(ids).contains("Verifying “") { pause(0.5); tries -= 1 }
+    pause(3)  // let the window finish drawing
+}
+wait()
+if words(ids).contains("Verifying “") { wait() }  // it came up late
 print(words(ids))
 if let next = windows(ids).lazy.flatMap({ $0.1 }).compactMap({ button($0, "Continue") }).first {
     AXUIElementPerformAction(next, "AXPress" as CFString)
