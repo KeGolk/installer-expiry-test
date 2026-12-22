@@ -125,3 +125,17 @@ root-and-system	Allows the disk of the system only, in its options and in its pl
 root-and-system-needs-99	The same, and needs macOS 99, opened without the mark of a download	made
 nothing-active	Its only part is switched off, in the reference, opened without the mark of a download	made
 nothing-selected	Its only part is switched off, in the choice, opened without the mark of a download	made
+root-says	Allows the disk of the system only, in its options, and names no other place, opened without the mark of a download	made
+root-says-needs-99	The same, and needs macOS 99, opened without the mark of a download	made
+root-says-too-new	The same, and allows macOS from 10.9 up to, but not, 12, opened without the mark of a download	made
+root-two-places	Allows the disk of the system only, in its options, and every disk in its places, opened without the mark of a download	made
+root-two-places-needs-99	The same, and needs macOS 99, opened without the mark of a download	made
+two-places-3	Lets people choose: for themselves or another disk, opened without the mark of a download	made
+two-places-3-needs-99	The same, and needs macOS 99, opened without the mark of a download	made
+says-nothing	Forbids every place, opened without the mark of a download	made
+says-empty	Has a line for the places, and nothing in it, opened without the mark of a download	made
+says-home-needs-99	Says that the home folder is allowed, and needs macOS 99, opened without the mark of a download	made
+says-anywhere-needs-99	Says that every disk is allowed, and needs macOS 99, opened without the mark of a download	made
+nothing-active-2	Its only part is switched off, in the reference, and people cannot see the list, opened without the mark of a download	made
+nothing-selected-2	Its only part is switched off, in the choice, and people cannot see the list, opened without the mark of a download	made
+nothing-started	Its only part is switched off at the start, and people can switch it on, opened without the mark of a download	made

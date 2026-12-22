@@ -158,6 +158,22 @@ holding root-and-system-needs-99 an-app '' '<options customize="never" rootVolum
 holding nothing-active an-app ' active="false"'
 holding nothing-selected an-app
 sed -i '' 's|<choice id="all">|<choice id="all" selected="false">|' nothing-selected.xml && productbuild --distribution nothing-selected.xml --package-path src src/nothing-selected.pkg >/dev/null
+holding root-says an-app '' '<options customize="never" rootVolumeOnly="true"/><domains enable_localSystem="true"/>' # the program Packages writes it this way
+holding root-says-needs-99 an-app '' '<options customize="never" rootVolumeOnly="true"/><domains enable_localSystem="true"/>'"$(limits 99.0)"
+holding root-says-too-new an-app '' '<options customize="never" rootVolumeOnly="true"/><domains enable_localSystem="true"/>'"$(limits 10.9 12)"
+holding root-two-places an-app '' '<options customize="never" rootVolumeOnly="true"/><domains enable_localSystem="true" enable_anywhere="true" enable_currentUserHome="false"/>' # Windows App says it this way
+holding root-two-places-needs-99 an-app '' '<options customize="never" rootVolumeOnly="true"/><domains enable_localSystem="true" enable_anywhere="true" enable_currentUserHome="false"/>'"$(limits 99.0)"
+holding two-places-3 an-app '' '<domains enable_anywhere="true" enable_currentUserHome="true" enable_localSystem="false"/>'
+holding two-places-3-needs-99 an-app '' '<domains enable_anywhere="true" enable_currentUserHome="true" enable_localSystem="false"/>'"$(limits 99.0)"
+holding says-nothing an-app '' '<domains enable_anywhere="false" enable_currentUserHome="false" enable_localSystem="false"/>'
+holding says-empty an-app '' '<domains/>'
+holding says-home-needs-99 an-app '' '<domains enable_currentUserHome="true"/>'"$(limits 99.0)"
+holding says-anywhere-needs-99 an-app '' '<domains enable_anywhere="true"/>'"$(limits 99.0)"
+holding nothing-active-2 an-app ' active="false"' '<options customize="never"/>'
+holding nothing-selected-2 an-app '' '<options customize="never"/>'
+sed -i '' 's|<choice id="all">|<choice id="all" selected="false">|' nothing-selected-2.xml && productbuild --distribution nothing-selected-2.xml --package-path src src/nothing-selected-2.pkg >/dev/null
+holding nothing-started an-app
+sed -i '' 's|<choice id="all">|<choice id="all" start_selected="false">|' nothing-started.xml && productbuild --distribution nothing-started.xml --package-path src src/nothing-started.pkg >/dev/null
 own read-me '<readme file="page.txt"/>'
 own license-page '<license file="page.txt"/>'
 own both-pages '<readme file="page.txt"/><license file="page.txt"/>'
@@ -230,7 +246,7 @@ while IFS=$'\t' read -r name _ _ <&3; do
   go_to "$day"
   open -F "$f" 2> "out/$name.txt" &  # waits until somebody closes a warning, so it must not hold up the rest
   limit 90 ./words 60 com.apple.installer com.apple.coreservices.uiagent >> "out/$name.txt" 2>&1 </dev/null
-  case $name in three-places-[nt]* | two-places*-needs-* | other-disk-needs-* | home-only-needs-* | says-system-needs-* | system-only-needs-* | root-*needs-* | root-only-too-new) on_the_disk "$name" ;; esac
+  case $name in three-places-[nt]* | two-places*-needs-* | other-disk-needs-* | home-only-needs-* | says-*-needs-* | system-only-needs-* | root-*needs-* | root-*-too-new) on_the_disk "$name" ;; esac
   case $name in three-places* | two-places* | other-disk* | home-only* | says-* | system-only* | root-* | nothing-* | read-me | license-page | both-pages | customize-always) onwards "$name" ;; esac
   case $name in attached | changed-inside* | changed-newer-signature | changed-time-stamp | restart* | logout | shutdown | system-files* | free-folders | plug-ins* | needs-26* | only-26 | not-on-2* | limit-and-files | own-place* | switched-off | old-part-* | home-only* | three-places* | two-places* | other-disk* | says-* | system-only* | root-* | nothing-* | part-needs-* | product-needs-99 | two-parts-* | read-me | license-page | both-pages | customize-always | password*)
     osascript -e 'tell application "System Events" to tell process "Installer" to click button "Install" of window 1' >/dev/null 2>> "out/$name.txt" && sleep 25
