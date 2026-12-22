@@ -84,11 +84,14 @@ wait()
 if words(ids).contains("Verifying “") { wait() }  // it came up late
 print(words(ids))
 let stands = places(ids)
+var later = ""
 if let next = windows(ids).lazy.flatMap({ $0.1 }).compactMap({ button($0, "Continue") }).first {
     AXUIElementPerformAction(next, "AXPress" as CFString)
     pause(3)
     print("\nAfter a click on Continue:\n" + words(ids))
+    later = places(ids)
 }
 let screen = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
 print("\nPrograms with a window: " + Set(screen.compactMap { $0[kCGWindowOwnerName as String] as? String }).sorted().joined(separator: ", "))
 print("\nWhere things stand in the first window, as left, top, width, height:\n" + stands)
+if !later.isEmpty { print("\nWhere things stand after the click on Continue:\n" + later) }

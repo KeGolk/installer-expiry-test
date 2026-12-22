@@ -65,3 +65,10 @@ intel-only	Is marked for Intel Macs only, opened without the mark of a download	
 apple-chips-only	Is marked for Macs with Apple chips only, opened without the mark of a download	made
 needs-software	Needs a program that is not there, opened without the mark of a download	made
 needs-memory	Needs more memory than any Mac has, opened without the mark of a download	made
+too-new-3	Allows macOS from 10.9 up to, but not, 12, opened without the mark of a download	made
+plug-ins-2	The same steps of its own, in a part called Plugins, opened without the mark of a download	made
+system-files-4	Puts a file into /usr/bin, written as usr/bin under /, opened without the mark of a download	made
+system-files-5	Puts a file next to the folder Applications, opened without the mark of a download	made
+system-files-6	Puts an empty folder into /usr/share, opened without the mark of a download	made
+system-files-7	Puts a file into /etc, opened without the mark of a download	made
+free-folders	Puts files into /Applications, /Library, /usr/local, /opt and /private/etc, opened without the mark of a download	made
