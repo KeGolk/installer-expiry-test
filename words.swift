@@ -30,6 +30,19 @@ func walk(_ element: AXUIElement, _ depth: Int, _ above: CFTypeRef?, _ found: in
     if depth < 14 { for child in children(element) { walk(child, depth + 1, main, &found) } }
 }
 
+/// What the round buttons say about themselves. Installer gives the ones for the place no title.
+func round(_ element: AXUIElement, _ depth: Int, _ found: inout [String]) {
+    if value(element, "AXRole") as? String == "AXRadioButton" {
+        var names: CFArray?
+        AXUIElementCopyAttributeNames(element, &names)
+        found.append((names as? [String] ?? []).compactMap { name in
+            let all = value(element, name)
+            return (all as? String ?? (all as? NSNumber)?.stringValue).map { "\(name) \($0)" }
+        }.joined(separator: ", "))
+    }
+    if depth < 14 { for child in children(element) { round(child, depth + 1, &found) } }
+}
+
 func button(_ element: AXUIElement, _ title: String, _ depth: Int = 0) -> AXUIElement? {
     if value(element, "AXRole") as? String == "AXButton", value(element, "AXTitle") as? String == title { return element }
     return depth < 14 ? children(element).lazy.compactMap { button($0, title, depth + 1) }.first : nil
@@ -85,7 +98,8 @@ if words(ids).contains("Verifying “") { wait() }  // it came up late
 print(words(ids))
 let stands = places(ids)
 var later = ""
-if let next = windows(ids).lazy.flatMap({ $0.1 }).compactMap({ button($0, "Continue") }).first {
+let only = ProcessInfo.processInfo.environment["ONLY_LOOK"] != nil  // the page as it is, without a click
+if !only, let next = windows(ids).lazy.flatMap({ $0.1 }).compactMap({ button($0, "Continue") }).first {
     AXUIElementPerformAction(next, "AXPress" as CFString)
     pause(3)
     print("\nAfter a click on Continue:\n" + words(ids))
@@ -93,5 +107,8 @@ if let next = windows(ids).lazy.flatMap({ $0.1 }).compactMap({ button($0, "Conti
 }
 let screen = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
 print("\nPrograms with a window: " + Set(screen.compactMap { $0[kCGWindowOwnerName as String] as? String }).sorted().joined(separator: ", "))
-print("\nWhere things stand in the first window, as left, top, width, height:\n" + stands)
+print("\nWhere things stand\(only ? "" : " in the first window"), as left, top, width, height:\n" + stands)
 if !later.isEmpty { print("\nWhere things stand after the click on Continue:\n" + later) }
+var choices: [String] = []
+for (_, open) in windows(ids) { for window in open { round(window, 0, &choices) } }
+if !choices.isEmpty { print("\nThe round buttons:\n" + choices.joined(separator: "\n")) }

@@ -122,7 +122,27 @@ under home-files 'Music/Paper Boat/paper-boat.txt' Documents/paper-boat.txt .con
 part an-app /Applications
 holding home-only home-files '' '<domains enable_anywhere="false" enable_currentUserHome="true" enable_localSystem="false"/>'
 holding three-places an-app '' '<domains enable_anywhere="true" enable_currentUserHome="true" enable_localSystem="true"/>' # electron-builder writes these
-rm -rf opened && pkgutil --expand src/an-app.pkg opened && sed -i '' 's/<pkg-info /<pkg-info minimumSystemVersion="99.0" /' opened/PackageInfo && pkgutil --flatten opened src/part-needs-99.pkg # as pkgbuild --min-os-version writes it
+# needing NAME VERSION: a single part that needs this macOS, written the way pkgbuild --min-os-version does it.
+needing() { rm -rf opened && pkgutil --expand src/an-app.pkg opened && sed -i '' "s/<pkg-info /<pkg-info minimumSystemVersion=\"$2\" /" opened/PackageInfo && pkgutil --flatten opened "src/$1.pkg"; }
+needing part-needs-99 99.0
+needing part-needs-26 26.0
+holding product-needs-99 part-needs-99
+with_old old-part-needs-99 part-needs-99 " selected=\"$before\""
+limits() { echo '<volume-check><allowed-os-versions><os-version min="'"$1"'"'"${2:+ before=\"$2\"}"'/></allowed-os-versions></volume-check>'; }
+holding three-places-files system-files '' '<domains enable_anywhere="true" enable_currentUserHome="true" enable_localSystem="true"/>'
+holding three-places-needs-26 an-app '' '<domains enable_anywhere="true" enable_currentUserHome="true" enable_localSystem="true"/>'"$(limits 26.0)"
+holding three-places-needs-99 an-app '' '<domains enable_anywhere="true" enable_currentUserHome="true" enable_localSystem="true"/>'"$(limits 99.0)"
+holding three-places-too-new an-app '' '<domains enable_anywhere="true" enable_currentUserHome="true" enable_localSystem="true"/>'"$(limits 10.9 12)"
+holding two-places an-app '' '<domains enable_anywhere="false" enable_currentUserHome="true" enable_localSystem="true"/>'
+holding two-places-2 an-app '' '<domains enable_anywhere="true" enable_currentUserHome="false" enable_localSystem="true"/>'
+holding other-disk an-app '' '<domains enable_anywhere="true" enable_currentUserHome="false" enable_localSystem="false"/>'
+own read-me '<readme file="page.txt"/>'
+own license-page '<license file="page.txt"/>'
+own both-pages '<readme file="page.txt"/><license file="page.txt"/>'
+own customize-always '<options customize="always"/>'
+own password ''
+holding password-home home-files '' '<domains enable_anywhere="false" enable_currentUserHome="true" enable_localSystem="false"/>'
+holding password-files system-files
 own intel-32-bit '<options customize="never" hostArchitectures="i386"/>'
 own intel-only '<options customize="never" hostArchitectures="x86_64"/>'
 own apple-chips-only '<options customize="never" hostArchitectures="arm64"/>'
@@ -152,17 +172,35 @@ echo "Apple's ticket server: $(curl -s -o /dev/null --max-time 10 https://api.ap
 echo "Clock: $day" >> out/mac.txt
 cat out/mac.txt
 # On this borrowed Mac nobody can type a password, so the click on Install goes on without one.
+security authorizationdb read system.install.software > password.plist 2>/dev/null
 sudo security authorizationdb write system.install.software allow 2>/dev/null
+installer() { osascript -e "tell application \"System Events\" to tell process \"Installer\" to $1" 2>/dev/null; }
+# onwards NAME: clicks through the pages that still stand before the button Install, and writes each of them down.
+onwards() {
+  local turn key
+  for turn in 2 3 4 5; do
+    if [ "$(installer 'exists button "Agree" of sheet 1 of window 1')" = true ]; then
+      key=Agree; installer 'click button "Agree" of sheet 1 of window 1' >/dev/null
+    elif [ "$(installer 'enabled of button "Continue" of window 1')" = true ]; then
+      key=Continue; installer 'click button "Continue" of window 1' >/dev/null
+    else break; fi
+    sleep 3
+    { echo; echo "After a click on $key ($turn):"; ONLY_LOOK=1 limit 30 ./words 5 com.apple.installer com.apple.coreservices.uiagent; } >> "out/$1.txt" 2>&1 </dev/null
+  done
+}
 
 while IFS=$'\t' read -r name _ _ <&3; do
   f="pkgs/$name.pkg"
   [ -f "$f" ] && [[ $wanted == '  ' || $wanted == *" $name "* || $name == attached || $name == unsigned ]] || continue
   # Our own packages are not signed. Without the mark of a download the Mac does not mind, and Installer goes on to what they ask for.
-  case $name in own-check* | runs-program* | may-run-program | no-title | welcome-* | one-part-only | asks-* | scripts-required | title-* | plug-ins* | free-folders | too-new* | not-on-27 | restart* | logout | shutdown | system-files* | intel-* | apple-chips-only | needs-* | only-26 | not-on-26 | limit-and-files | own-place* | switched-off | old-part-restarts | home-only | three-places | part-needs-99) ;; *) false ;; esac || xattr -w com.apple.quarantine "0083;$(printf %x "$(date +%s)");Safari;$(uuidgen)" "$f"
+  case $name in own-check* | runs-program* | may-run-program | no-title | welcome-* | one-part-only | asks-* | scripts-required | title-* | plug-ins* | free-folders | too-new* | not-on-27 | restart* | logout | shutdown | system-files* | intel-* | apple-chips-only | needs-* | only-26 | not-on-26 | limit-and-files | own-place* | switched-off | old-part-* | home-only | three-places* | two-places* | other-disk | part-needs-* | product-needs-99 | read-me | license-page | both-pages | customize-always | password*) ;; *) false ;; esac || xattr -w com.apple.quarantine "0083;$(printf %x "$(date +%s)");Safari;$(uuidgen)" "$f"
+  # These have to ask for the password, like a Mac at home.
+  case $name in password*) sudo security authorizationdb write system.install.software < password.plist 2>/dev/null ;; *) sudo security authorizationdb write system.install.software allow 2>/dev/null ;; esac
   go_to "$day"
   open -F "$f" 2> "out/$name.txt" &  # waits until somebody closes a warning, so it must not hold up the rest
   limit 90 ./words 60 com.apple.installer com.apple.coreservices.uiagent >> "out/$name.txt" 2>&1 </dev/null
-  case $name in attached | changed-inside* | changed-newer-signature | changed-time-stamp | restart* | logout | shutdown | system-files* | free-folders | plug-ins* | needs-26* | only-26 | not-on-2* | limit-and-files | own-place* | switched-off | old-part-restarts | home-only | three-places | part-needs-99)
+  case $name in three-places* | two-places* | other-disk | read-me | license-page | both-pages | customize-always) onwards "$name" ;; esac
+  case $name in attached | changed-inside* | changed-newer-signature | changed-time-stamp | restart* | logout | shutdown | system-files* | free-folders | plug-ins* | needs-26* | only-26 | not-on-2* | limit-and-files | own-place* | switched-off | old-part-* | home-only | three-places* | two-places* | other-disk | part-needs-* | product-needs-99 | read-me | license-page | both-pages | customize-always | password*)
     osascript -e 'tell application "System Events" to tell process "Installer" to click button "Install" of window 1' >/dev/null 2>> "out/$name.txt" && sleep 25
     { echo; echo "After a click on Install:"; limit 30 ./words 5 com.apple.installer com.apple.coreservices.uiagent com.apple.SecurityAgent; } >> "out/$name.txt" 2>&1 </dev/null ;;
   esac
@@ -172,6 +210,7 @@ while IFS=$'\t' read -r name _ _ <&3; do
       limit 30 ./words 5 com.apple.installer com.apple.coreservices.uiagent; } >> "out/$name.txt" 2>&1 </dev/null ;;
   esac
   killall -9 Installer CoreServicesUIAgent open 2>/dev/null
+  case $name in password*) sudo killall -9 SecurityAgent 2>/dev/null ;; esac
   back_to_now "$day"
   sleep 2
   # Asked after the double-click, so that the Mac has no answer in store when the file is opened.
