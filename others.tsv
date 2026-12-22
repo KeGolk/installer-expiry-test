@@ -48,3 +48,20 @@ scripts-required	Says that it needs its own scripts, and runs a check, opened wi
 title-as-key	Its title is a key without a translation, opened without the mark of a download	made
 title-in-english	Its title is a key with an English and a German translation, opened without the mark of a download	made
 title-in-german	Its title is a key with a German translation only, and so is its welcome text, opened without the mark of a download	made
+plug-ins	Brings steps of its own (Installer plug-ins), opened without the mark of a download	made
+too-new	Allows macOS older than 10.16 only, opened without the mark of a download	made
+too-new-2	Allows macOS older than 12 only, said for the disk, opened without the mark of a download	made
+not-on-27	Allows macOS from 10.13 up to, but not, 27, opened without the mark of a download	made
+restart	Asks for a restart after the installation, opened without the mark of a download	made
+restart-in-part	One of its parts asks for a restart, the description does not, opened without the mark of a download	made
+restart-part-only	A single part without a description that asks for a restart, opened without the mark of a download	made
+logout	Asks to log out after the installation, opened without the mark of a download	made
+shutdown	Asks to shut down after the installation, opened without the mark of a download	made
+system-files	Puts a file into /usr/bin, a single part without a description, opened without the mark of a download	made
+system-files-2	Puts a file into /System/Library/Extensions, opened without the mark of a download	made
+system-files-3	Puts a file into /usr/local/bin, opened without the mark of a download	made
+intel-32-bit	Is marked for 32-bit Intel Macs only, opened without the mark of a download	made
+intel-only	Is marked for Intel Macs only, opened without the mark of a download	made
+apple-chips-only	Is marked for Macs with Apple chips only, opened without the mark of a download	made
+needs-software	Needs a program that is not there, opened without the mark of a download	made
+needs-memory	Needs more memory than any Mac has, opened without the mark of a download	made

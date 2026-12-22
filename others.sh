@@ -49,6 +49,41 @@ own asks-1 '<options customize="never" allow-external-scripts="1"/>'
 own asks-YES '<options customize="never" allow-external-scripts="YES"/>'
 own asks-no '<options customize="never" allow-external-scripts="no"/>'
 own scripts-required '<options customize="never" require-scripts="true"/><installation-check script="check()"/><script>function check() { return true }</script>'
+# part NAME FOLDER [WHAT-COMES-AFTER] makes a single part that puts one small file into FOLDER.
+mkdir -p stuff steps/Hello.bundle/Contents/MacOS
+echo hello > stuff/hello.txt
+part() {
+  pkgbuild --root stuff --identifier "test.$1" --version 1 --install-location "$2" "src/$1.pkg" >/dev/null
+  [ -n "${3-}" ] || return 0
+  rm -rf opened && pkgutil --expand "src/$1.pkg" opened && sed -i '' "s/<pkg-info /<pkg-info postinstall-action=\"$3\" /; s/postinstall-action=\"$3\" \(.*\) postinstall-action=\"none\"/postinstall-action=\"$3\" \1/" opened/PackageInfo && pkgutil --flatten opened "src/$1.pkg"
+}
+# after NAME WHAT: the installer with this part. holding NAME PART: the same, and says nothing about it.
+holding() {
+  printf '%s' '<installer-gui-script minSpecVersion="2"><title>'"$1"'</title>'"${4-}"'<choices-outline><line choice="all"/></choices-outline><choice id="all"><pkg-ref id="'"$2"'"/></choice><pkg-ref id="'"$2"'"'"${3-}"'>'"$2"'.pkg</pkg-ref></installer-gui-script>' > "$1.xml"
+  productbuild --distribution "$1.xml" --package-path src "src/$1.pkg" >/dev/null
+}
+part restart-part-only /tmp/never restart
+part system-files /usr/bin
+part a-driver /System/Library/Extensions
+part a-tool /usr/local/bin
+holding restart unsigned ' onConclusion="RequireRestart"'
+holding logout unsigned ' onConclusion="RequireLogout"'
+holding shutdown unsigned ' onConclusion="RequireShutdown"'
+holding restart-in-part restart-part-only
+holding system-files-2 a-driver
+holding system-files-3 a-tool
+own too-new '<allowed-os-versions><os-version before="10.16"/></allowed-os-versions>'
+own too-new-2 '<volume-check><allowed-os-versions><os-version before="12"/></allowed-os-versions></volume-check>'
+own not-on-27 '<volume-check><allowed-os-versions><os-version min="10.13" before="27"/></allowed-os-versions></volume-check>'
+own intel-32-bit '<options customize="never" hostArchitectures="i386"/>'
+own intel-only '<options customize="never" hostArchitectures="x86_64"/>'
+own apple-chips-only '<options customize="never" hostArchitectures="arm64"/>'
+own needs-software '<volume-check><required-bundles description="This needs Paper Boat."><bundle id="test.paper.boat" CFBundleShortVersionString="1.0"/></required-bundles></volume-check>'
+own needs-memory '<installation-check><ram min-gb="4000"/></installation-check>'
+printf '%s' '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>SectionOrder</key><array><string>Introduction</string><string>Hello.bundle</string><string>Install</string></array></dict></plist>' > steps/InstallerSections.plist
+printf '%s' '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>test.hello</string><key>CFBundleExecutable</key><string>Hello</string><key>CFBundlePackageType</key><string>BNDL</string><key>InstallerSectionTitle</key><string>Hello</string><key>NSPrincipalClass</key><string>InstallerSection</string></dict></plist>' > steps/Hello.bundle/Contents/Info.plist
+echo 'int hello(void) { return 1; }' | clang -bundle -arch arm64 -arch x86_64 -framework InstallerPlugins -x c - -o steps/Hello.bundle/Contents/MacOS/Hello
+productbuild --package src/unsigned.pkg --plugins steps src/plug-ins.pkg >/dev/null
 own title-as-key '' PAPER_BOAT_TITLE
 own title-in-english '' PAPER_BOAT_TITLE english
 own title-in-german '<welcome file="page.html"/>' PAPER_BOAT_TITLE german
@@ -74,15 +109,15 @@ while IFS=$'\t' read -r name _ _ <&3; do
   f="pkgs/$name.pkg"
   [ -f "$f" ] && [[ $wanted == '  ' || $wanted == *" $name "* || $name == attached || $name == unsigned ]] || continue
   # Our own packages are not signed. Without the mark of a download the Mac does not mind, and Installer goes on to what they ask for.
-  case $name in needs-newer | own-check* | runs-program* | may-run-program | no-title | welcome-* | one-part-only | asks-* | scripts-required | title-*) ;; *) false ;; esac || xattr -w com.apple.quarantine "0083;$(printf %x "$(date +%s)");Safari;$(uuidgen)" "$f"
+  case $name in own-check* | runs-program* | may-run-program | no-title | welcome-* | one-part-only | asks-* | scripts-required | title-* | plug-ins | too-new* | not-on-27 | restart* | logout | shutdown | system-files* | intel-* | apple-chips-only | needs-*) ;; *) false ;; esac || xattr -w com.apple.quarantine "0083;$(printf %x "$(date +%s)");Safari;$(uuidgen)" "$f"
   go_to "$day"
   open -F "$f" 2> "out/$name.txt" &  # waits until somebody closes a warning, so it must not hold up the rest
   limit 90 ./words 60 com.apple.installer com.apple.coreservices.uiagent >> "out/$name.txt" 2>&1 </dev/null
-  case $name in attached | changed-inside* | changed-newer-signature | changed-time-stamp)
+  case $name in attached | changed-inside* | changed-newer-signature | changed-time-stamp | restart* | logout | shutdown | system-files* | plug-ins)
     osascript -e 'tell application "System Events" to tell process "Installer" to click button "Install" of window 1' >/dev/null 2>> "out/$name.txt" && sleep 25
     { echo; echo "After a click on Install:"; limit 30 ./words 5 com.apple.installer com.apple.coreservices.uiagent com.apple.SecurityAgent; } >> "out/$name.txt" 2>&1 </dev/null ;;
   esac
-  case $name in runs-program* | may-run-program | asks-* | xquartz | changed-xquartz)
+  case $name in runs-program* | may-run-program | asks-* | xquartz | changed-xquartz | plug-ins)
     { echo; echo "After a click on Allow:"
       osascript -e 'tell application "System Events" to tell process "Installer" to click button "Allow" of sheet 1 of window 1' && sleep 3
       limit 30 ./words 5 com.apple.installer com.apple.coreservices.uiagent; } >> "out/$name.txt" 2>&1 </dev/null ;;
