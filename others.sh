@@ -79,6 +79,8 @@ under system-files-4 usr/bin/paper-boat.txt
 under system-files-5 paper-boat.txt
 under system-files-6 usr/share/paper-boat/
 under system-files-7 etc/paper-boat.txt
+under system-files-8 'Paper Boat/paper-boat.txt'
+under system-files-9 usr/bin/
 under free-folders Applications/paper-boat.txt Library/paper-boat.txt usr/local/bin/paper-boat.txt opt/paper-boat.txt private/etc/paper-boat.txt
 part restart-part-only /tmp/never restart
 part system-files /usr/bin
@@ -93,6 +95,7 @@ holding system-files-3 a-tool
 own too-new '<allowed-os-versions><os-version before="10.16"/></allowed-os-versions>'
 own too-new-2 '<volume-check><allowed-os-versions><os-version before="12"/></allowed-os-versions></volume-check>'
 own too-new-3 '<volume-check><allowed-os-versions><os-version min="10.9" before="12"/></allowed-os-versions></volume-check>'
+own too-new-4 '<volume-check><allowed-os-versions><os-version min="10.9" before="10.10"/><os-version min="10.11" before="10.16"/></allowed-os-versions></volume-check>'
 own not-on-27 '<volume-check><allowed-os-versions><os-version min="10.13" before="27"/></allowed-os-versions></volume-check>'
 own intel-32-bit '<options customize="never" hostArchitectures="i386"/>'
 own intel-only '<options customize="never" hostArchitectures="x86_64"/>'
