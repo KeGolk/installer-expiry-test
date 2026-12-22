@@ -75,3 +75,15 @@ system-files-8	Puts a new folder next to the folder Applications, opened without
 system-files-9	Holds nothing but the empty folder /usr/bin, opened without the mark of a download	made
 too-new-4	Allows two ranges of old macOS versions, opened without the mark of a download	made
 free-folders	Puts files into /Applications, /Library, /usr/local, /opt and /private/etc, opened without the mark of a download	made
+needs-26	Needs macOS 26 or later, opened without the mark of a download	made
+needs-26-1	Needs macOS 26.1 or later, written the way productbuild writes it, opened without the mark of a download	made
+only-26	Allows macOS 26 only, opened without the mark of a download	made
+not-on-26	Allows macOS up to 15 and from 27 on, but not 26, opened without the mark of a download	made
+limit-and-files	Allows macOS up to, but not, 27, and puts a file into /usr/bin, opened without the mark of a download	made
+own-place	Its part is made for /usr/local/bin, its settings send it to /usr/bin, opened without the mark of a download	made
+own-place-2	Its part is made for /usr/bin, its settings send it to /usr/local/bin, opened without the mark of a download	made
+switched-off	Holds a second part for /usr/bin that is switched off on every Mac of today, opened without the mark of a download	made
+old-part-restarts	Holds a second part that asks for a restart and is switched off on every Mac of today, opened without the mark of a download	made
+home-only	Installs into the home folder only, opened without the mark of a download	made
+three-places	Lets people choose: for everybody, for themselves, or another disk, opened without the mark of a download	made
+part-needs-99	A single part without a description that needs macOS 99, opened without the mark of a download	made

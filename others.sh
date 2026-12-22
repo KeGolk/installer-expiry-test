@@ -97,6 +97,32 @@ own too-new-2 '<volume-check><allowed-os-versions><os-version before="12"/></all
 own too-new-3 '<volume-check><allowed-os-versions><os-version min="10.9" before="12"/></allowed-os-versions></volume-check>'
 own too-new-4 '<volume-check><allowed-os-versions><os-version min="10.9" before="10.10"/><os-version min="10.11" before="10.16"/></allowed-os-versions></volume-check>'
 own not-on-27 '<volume-check><allowed-os-versions><os-version min="10.13" before="27"/></allowed-os-versions></volume-check>'
+own needs-26 '<volume-check><allowed-os-versions><os-version min="26.0"/></allowed-os-versions></volume-check>'
+own needs-26-1 '<volume-check><allowed-os-versions><os-version min="26.1"/><os-version min="11.0" before="11.1"/></allowed-os-versions></volume-check>' # productbuild writes both lines when somebody asks for 26.1
+own only-26 '<volume-check><allowed-os-versions><os-version min="26" before="27"/></allowed-os-versions></volume-check>'
+own not-on-26 '<volume-check><allowed-os-versions><os-version min="10.13" before="26"/><os-version min="27"/></allowed-os-versions></volume-check>'
+holding limit-and-files system-files '' '<volume-check><allowed-os-versions><os-version min="10.13" before="27"/></allowed-os-versions></volume-check>'
+# placed NAME PART FOLDER: the installer with this part, and its own settings send the part to FOLDER.
+placed() {
+  holding "$1" "$2"
+  sed -i '' "s|<choice id=\"all\">|<choice id=\"all\" customLocation=\"$3\">|" "$1.xml"
+  productbuild --distribution "$1.xml" --package-path src "src/$1.pkg" >/dev/null
+}
+placed own-place a-tool /usr/bin
+placed own-place-2 system-files /usr/local/bin
+# with_old NAME PART [CHOICE] [REFERENCE]: an installer of two parts. The second one is for old Macs and switched off on new ones, in the choice or in the reference.
+with_old() {
+  printf '%s' '<installer-gui-script minSpecVersion="2"><title>'"$1"'</title><options customize="never"/><choices-outline><line choice="new"/><line choice="old"/></choices-outline><choice id="new"><pkg-ref id="unsigned"/></choice><choice id="old" visible="false"'"${3-}"'><pkg-ref id="'"$2"'"/></choice><pkg-ref id="unsigned">unsigned.pkg</pkg-ref><pkg-ref id="'"$2"'"'"${4-}"'>'"$2"'.pkg</pkg-ref></installer-gui-script>' > "$1.xml"
+  productbuild --distribution "$1.xml" --package-path src "src/$1.pkg" >/dev/null
+}
+before="system.compareVersions(system.version.ProductVersion, '10.15') &lt; 0"
+with_old switched-off system-files '' " active=\"$before\""
+with_old old-part-restarts a-tool " selected=\"$before\"" ' onConclusion="RequireRestart"'
+under home-files 'Music/Paper Boat/paper-boat.txt' Documents/paper-boat.txt .config/paper-boat/paper-boat.txt
+part an-app /Applications
+holding home-only home-files '' '<domains enable_anywhere="false" enable_currentUserHome="true" enable_localSystem="false"/>'
+holding three-places an-app '' '<domains enable_anywhere="true" enable_currentUserHome="true" enable_localSystem="true"/>' # electron-builder writes these
+rm -rf opened && pkgutil --expand src/an-app.pkg opened && sed -i '' 's/<pkg-info /<pkg-info minimumSystemVersion="99.0" /' opened/PackageInfo && pkgutil --flatten opened src/part-needs-99.pkg # as pkgbuild --min-os-version writes it
 own intel-32-bit '<options customize="never" hostArchitectures="i386"/>'
 own intel-only '<options customize="never" hostArchitectures="x86_64"/>'
 own apple-chips-only '<options customize="never" hostArchitectures="arm64"/>'
@@ -132,11 +158,11 @@ while IFS=$'\t' read -r name _ _ <&3; do
   f="pkgs/$name.pkg"
   [ -f "$f" ] && [[ $wanted == '  ' || $wanted == *" $name "* || $name == attached || $name == unsigned ]] || continue
   # Our own packages are not signed. Without the mark of a download the Mac does not mind, and Installer goes on to what they ask for.
-  case $name in own-check* | runs-program* | may-run-program | no-title | welcome-* | one-part-only | asks-* | scripts-required | title-* | plug-ins* | free-folders | too-new* | not-on-27 | restart* | logout | shutdown | system-files* | intel-* | apple-chips-only | needs-*) ;; *) false ;; esac || xattr -w com.apple.quarantine "0083;$(printf %x "$(date +%s)");Safari;$(uuidgen)" "$f"
+  case $name in own-check* | runs-program* | may-run-program | no-title | welcome-* | one-part-only | asks-* | scripts-required | title-* | plug-ins* | free-folders | too-new* | not-on-27 | restart* | logout | shutdown | system-files* | intel-* | apple-chips-only | needs-* | only-26 | not-on-26 | limit-and-files | own-place* | switched-off | old-part-restarts | home-only | three-places | part-needs-99) ;; *) false ;; esac || xattr -w com.apple.quarantine "0083;$(printf %x "$(date +%s)");Safari;$(uuidgen)" "$f"
   go_to "$day"
   open -F "$f" 2> "out/$name.txt" &  # waits until somebody closes a warning, so it must not hold up the rest
   limit 90 ./words 60 com.apple.installer com.apple.coreservices.uiagent >> "out/$name.txt" 2>&1 </dev/null
-  case $name in attached | changed-inside* | changed-newer-signature | changed-time-stamp | restart* | logout | shutdown | system-files* | free-folders | plug-ins*)
+  case $name in attached | changed-inside* | changed-newer-signature | changed-time-stamp | restart* | logout | shutdown | system-files* | free-folders | plug-ins* | needs-26* | only-26 | not-on-2* | limit-and-files | own-place* | switched-off | old-part-restarts | home-only | three-places | part-needs-99)
     osascript -e 'tell application "System Events" to tell process "Installer" to click button "Install" of window 1' >/dev/null 2>> "out/$name.txt" && sleep 25
     { echo; echo "After a click on Install:"; limit 30 ./words 5 com.apple.installer com.apple.coreservices.uiagent com.apple.SecurityAgent; } >> "out/$name.txt" 2>&1 </dev/null ;;
   esac
