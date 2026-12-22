@@ -28,3 +28,9 @@ signed-4-september-2019	Signed on 4 September 2019 (Node.js 12.10.0)	https://nod
 rc-september-2019	A release candidate, signed in September 2019 (Node.js 13.0.0-rc.0)	https://nodejs.org/download/rc/v13.0.0-rc.0/node-v13.0.0-rc.0.pkg
 signed-11-october-2019	Signed on 11 October 2019 (Node.js 12.12.0)	https://nodejs.org/dist/v12.12.0/node-v12.12.0.pkg
 rc-january-2020	A release candidate, signed in January 2020 (Node.js 12.14.1-rc.0)	https://nodejs.org/download/rc/v12.14.1-rc.0/node-v12.14.1-rc.0.pkg
+own-check	Runs a check of its own first, opened without the mark of a download	made
+own-check-fails	Runs a check of its own that fails, opened without the mark of a download	made
+runs-program	Runs a program first and says so, opened without the mark of a download	made
+runs-program-unasked	Runs a program first and does not say so, opened without the mark of a download	made
+may-run-program	Says that it may run a program and runs none, opened without the mark of a download	made
+xquartz	Says that it may run a program and runs none, signed and checked by Apple (XQuartz 2.8.5)	https://github.com/XQuartz/XQuartz/releases/download/XQuartz-2.8.5/XQuartz-2.8.5.pkg
