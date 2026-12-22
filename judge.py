@@ -6,6 +6,7 @@ Ends with code 1 when a known answer came out wrong: then the run proves nothing
 """
 import csv
 import sys
+from datetime import date, datetime, timedelta, timezone
 
 KIND = {
     'old-stamped': 'old authority, time stamp',
@@ -19,18 +20,26 @@ KIND = {
 WORD = {True: 'yes', False: 'no', None: 'could not tell'}
 
 
+def dates(day, real=None):
+    """The dates the clock may show. Nobody moves it for "today", but a run may pass midnight."""
+    if day != 'today':
+        return (day,)
+    now = date.fromisoformat(real) if real else datetime.now(timezone.utc).date()
+    return str(now), str(now - timedelta(days=1))
+
+
 def installs(row):
     """Did Apple's installer command finish without an error?"""
     return None if row['installer_code'] == '-' else row['installer_code'] == '0'
 
 
-def accepted(row):
+def accepted(row, moved=True):
     """Did Gatekeeper accept the file?
 
     Without an attached ticket, Gatekeeper asks Apple's server. That server's web certificate ends on
-    25 February 2027, so a Mac with a later clock cannot ask, and "Unnotarized" says nothing.
+    25 February 2027, so a Mac whose clock we moved past it cannot ask, and "Unnotarized" says nothing.
     """
-    if row['clock_before'] > '2027-02-25' and row['stapled'] == 'no' and 'Unnotarized' in row['spctl']:
+    if moved and row['clock_before'] > '2027-02-25' and row['stapled'] == 'no' and 'Unnotarized' in row['spctl']:
         return None
     return {'accepted': True, 'rejected': False}.get(row['spctl'].split(' ')[0])
 
@@ -43,18 +52,16 @@ def as_listed(row):
     return row['authority'] == row['kind'].split('-')[0] and (row['time_stamp'] != 'no') == stamped
 
 
-def known_answers(rows, day):
+def known_answers(rows, day, real=None):
     """The checks that must come out right before anything else counts."""
-    later = day != 'today'
-
     def every(kind, test):
         some = [r for r in rows if r['kind'] == kind]
         return bool(some) and all(test(r) for r in some)
 
     clock = [r[k] for r in rows if r['clock_before'] != '-' for k in ('clock_before', 'clock_after')]
     return [
-        (f'the clock showed {day if later else "the real date"} before and after every check',
-         bool(clock) and all(c.startswith(day) if later else c < '2027-01-31' for c in clock)),
+        (f'the clock showed {"the real date" if day == "today" else day} before and after every check',
+         bool(clock) and all(c.startswith(dates(day, real)) for c in clock)),
         ('every installer was fetched, and its authority and time stamp are as listed',
          bool(rows) and all(r['clock_before'] != '-' and as_listed(r) for r in rows)),
         ('new authority: installs, and Gatekeeper accepts it',
@@ -80,14 +87,14 @@ def finding(rows, day):
     return out
 
 
-def report(rows, day, macos):
+def report(rows, day, macos, real=None):
     """Returns the report as text, and whether the run counts."""
-    known = known_answers(rows, day)
+    known = known_answers(rows, day, real)
     good = all(ok for _, ok in known)
     out = [f'## macOS {macos}, clock: {day}, from the command line', '',
            '| Installer | Kind | Installs | Gatekeeper accepts it | Time stamp | Ticket attached |',
            '|---|---|---|---|---|---|']
-    out += [f"| {r['name']} | {KIND.get(r['kind'], r['kind'])} | {WORD[installs(r)]} | {WORD[accepted(r)]} | {r['time_stamp']} | {r['stapled']} |"
+    out += [f"| {r['name']} | {KIND.get(r['kind'], r['kind'])} | {WORD[installs(r)]} | {WORD[accepted(r, day != 'today')]} | {r['time_stamp']} | {r['stapled']} |"
             for r in rows]
     out += ['', '**Known answers**', '']
     out += [f"- {'right' if ok else 'WRONG'}: {text}" for text, ok in known]

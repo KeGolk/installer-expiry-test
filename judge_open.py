@@ -8,17 +8,17 @@ import csv
 import re
 import sys
 
-from judge import KIND
+from judge import KIND, dates
 
 WARNING = re.compile(r"expired|certificate|could not verify|can.t be opened|can.t be verified|damaged|not opened|unidentified|untrusted|malware", re.I)
 OTHER = re.compile(r"can.t be installed", re.I)  # not about the signature
 
 
-def read(text):
+def read(text, moved=True):
     """Returns the clock, what happened, whether Installer went on, and what it said.
 
     Without an attached ticket, the Mac asks Apple's server. That server's web certificate ends on
-    25 February 2027, so a Mac with a later clock cannot ask. A stop then says nothing.
+    25 February 2027, so a Mac whose clock we moved past it cannot ask. A stop then says nothing.
     """
     clock = re.search(r'^Clock: (\S+)', text, re.M)
     first, _, after = text.partition('Programs with a window:')[0].partition('After a click on Continue:')
@@ -29,7 +29,7 @@ def read(text):
         what = 'blocked'
     else:
         what = 'could not tell'
-    cannot_ask = bool(clock) and clock.group(1) > '2027-02-25' and 'Ticket attached: no' in text
+    cannot_ask = moved and bool(clock) and clock.group(1) > '2027-02-25' and 'Ticket attached: no' in text
     if what == 'blocked' and cannot_ask and 'unsigned.pkg' not in text:
         what = 'could not tell'
     window = first[first.find('Shown by'):].strip()
@@ -39,7 +39,7 @@ def read(text):
             'other': '; '.join(line for line in lines if OTHER.search(line))}
 
 
-def known_answers(rows, day):
+def known_answers(rows, day, real=None):
     """The checks that must come out right before anything else counts."""
     def every(kind, test):
         some = [r for r in rows if r['kind'] == kind]
@@ -47,16 +47,16 @@ def known_answers(rows, day):
 
     return [
         (f"the clock showed {day if day != 'today' else 'the real date'} for every file",
-         bool(rows) and all(r['clock'] == day if day != 'today' else '-' < r['clock'] < '2027-01-31' for r in rows)),
+         bool(rows) and all(r['clock'] in dates(day, real) for r in rows)),
         ('new authority: opens and goes on, without a warning',
          every('new', lambda r: r['what'] == 'opens' and r['goes_on'] and not r['warning'])),
         ('not signed: is stopped with a warning', every('unsigned', lambda r: r['what'] == 'blocked' and bool(r['warning']))),
     ]
 
 
-def report(rows, day, macos):
+def report(rows, day, macos, real=None):
     """Returns the report as text, and whether the run counts."""
-    known = known_answers(rows, day)
+    known = known_answers(rows, day, real)
     good = all(ok for _, ok in known)
     out = [f'## macOS {macos}, clock: {day}, with a double-click', '',
            '| Installer | Kind | What happens | Goes on after Continue | Warning | Other message |', '|---|---|---|---|---|---|']
@@ -88,7 +88,7 @@ if __name__ == '__main__':
                 text = f.read()
         except FileNotFoundError:
             text = ''
-        found.append({'name': name, 'kind': kind, **read(text)})
+        found.append({'name': name, 'kind': kind, **read(text, sys.argv[1] != 'today')})
     with open('out/macos.txt', encoding='utf-8') as f:
         version = f.read().strip()
     text, counts = report(found, sys.argv[1], version)
