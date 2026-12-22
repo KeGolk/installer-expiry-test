@@ -58,6 +58,7 @@ while IFS=$'\t' read -r name _ _ <&3; do
   { echo; echo "\$ spctl -a -vv -t install"; limit 60 spctl -a -vv -t install "$f"
     echo "\$ pkgutil --check-signature"; limit 60 pkgutil --check-signature "$f"
     echo "\$ stapler validate"; limit 60 xcrun stapler validate "$f"
+    echo "\$ ticket.py"; limit 30 python3 ticket.py "$f"
     case $name in changed* | half | stub | web-page | zip | empty) echo "\$ installer"; limit 120 sudo installer -pkg "$f" -target / ;; esac
   } >> "out/$name.txt" 2>&1 </dev/null
   echo "$(date -u +%H:%M:%S) $name done"

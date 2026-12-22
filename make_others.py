@@ -28,6 +28,15 @@ def flip(data, at):
     return bytes(copy)
 
 
+def signature(data, style):
+    """Where the signature of this style lies: RSA is the older kind, CMS the newer one with the time stamp."""
+    head, packed, _ = parts(data)
+    toc = zlib.decompress(packed).decode()
+    offset, size = map(int, re.search(rf'<(?:x-)?signature style="{style}">\s*<offset>(\d+)</offset>\s*<size>(\d+)</size>', toc).groups())
+    start = len(head) + len(packed) + offset
+    return start, data[start:start + size]
+
+
 def sign(data, name):
     """Signs an unsigned package with a certificate made here, the way an installer is signed."""
     head, packed, heap = parts(data)
@@ -59,6 +68,10 @@ if __name__ == '__main__':
     out.mkdir(exist_ok=True)
     good, other, unsigned = ((src / f'{name}.pkg').read_bytes() for name in ('attached', 'not-attached', 'unsigned'))
     head, packed, _ = parts(good)
+    older, _ = signature(good, 'RSA')
+    newer, box = signature(good, 'CMS')
+    maker, stamp = [m.end() for m in re.finditer(rb'\x04\x82\x01\x00', box)]  # the two numbers of 256 bytes: the maker's signature and Apple's on the time stamp
+    ticket = good[-16 - struct.unpack('<I', good[-8:-4])[0] - 16:]
     made = {
         'self-made': sign(unsigned, 'Example Software'),
         'changed-inside': flip(good, len(good) // 2),
@@ -66,6 +79,10 @@ if __name__ == '__main__':
         'changed-list': flip(good, len(head) + len(packed) // 2),
         'half': good[:len(good) // 2],
         'stub': good[:2000],
+        'changed-older-signature': flip(good, older + 100),
+        'changed-newer-signature': flip(good, newer + maker + 100),
+        'changed-time-stamp': flip(good, newer + stamp + 100),
+        'ticket-of-another': other + ticket,
         'web-page': b'<!DOCTYPE html>\n<html><head><title>Download</title></head><body><p>Your download starts soon.</p></body></html>\n',
         'empty': b'',
     }

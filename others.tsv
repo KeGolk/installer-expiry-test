@@ -1,4 +1,5 @@
 name	kind	url
+half	The first half of the attached one, opened before the whole one	made
 attached	Signed, checked by Apple, ticket attached (AWS Session Manager plugin 1.2.936.0)	https://session-manager-downloads.s3.amazonaws.com/plugin/1.2.936.0/mac_arm64/session-manager-plugin.pkg
 not-attached	Signed, checked by Apple, no ticket attached (ZeroTier One 1.16.2)	https://download.zerotier.com/RELEASES/1.16.2/dist/ZeroTier%20One.pkg
 signed-october-2019	Signed in October 2019 (Node.js 10.17.0)	https://nodejs.org/dist/v10.17.0/node-v10.17.0.pkg
@@ -10,9 +11,19 @@ self-made	Signed with a certificate we made ourselves, not one from Apple	made
 changed-inside	The attached one with one byte changed inside	made
 changed-inside-2	The not attached one with one byte changed inside	made
 changed-list	The attached one with one byte changed in its list of contents	made
-half	The first half of the attached one	made
 stub	The first 2,000 bytes of the attached one	made
 web-page	A web page with the name of an installer	made
 zip	A ZIP archive with the name of an installer	made
 empty	An empty file with the name of an installer	made
 needs-newer	Needs a macOS that does not exist yet, opened without the mark of a download	made
+changed-older-signature	The attached one with one byte changed in the older of its two signatures	made
+changed-newer-signature	The attached one with one byte changed in the newer of its two signatures	made
+changed-time-stamp	The attached one with one byte changed in its time stamp	made
+ticket-of-another	The not attached one with the ticket of the attached one	made
+rc-december-2018	A release candidate, signed in December 2018 (Node.js 8.14.1-rc.1)	https://nodejs.org/download/rc/v8.14.1-rc.1/node-v8.14.1-rc.1.pkg
+rc-may-2019	A release candidate, signed in May 2019 (Node.js 10.16.0-rc.3)	https://nodejs.org/download/rc/v10.16.0-rc.3/node-v10.16.0-rc.3.pkg
+signed-26-august-2019	Signed on 26 August 2019 (Node.js 12.9.1)	https://nodejs.org/dist/v12.9.1/node-v12.9.1.pkg
+signed-4-september-2019	Signed on 4 September 2019 (Node.js 12.10.0)	https://nodejs.org/dist/v12.10.0/node-v12.10.0.pkg
+rc-september-2019	A release candidate, signed in September 2019 (Node.js 13.0.0-rc.0)	https://nodejs.org/download/rc/v13.0.0-rc.0/node-v13.0.0-rc.0.pkg
+signed-11-october-2019	Signed on 11 October 2019 (Node.js 12.12.0)	https://nodejs.org/dist/v12.12.0/node-v12.12.0.pkg
+rc-january-2020	A release candidate, signed in January 2020 (Node.js 12.14.1-rc.0)	https://nodejs.org/download/rc/v12.14.1-rc.0/node-v12.14.1-rc.0.pkg
