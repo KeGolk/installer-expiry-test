@@ -1,4 +1,5 @@
-// Waits until one of the given programs shows a window, then prints the words and buttons in it.
+// Waits until one of the given programs shows a window, prints the words and buttons in it,
+// then clicks Continue once, if there is such a button, and prints what comes next.
 // Usage: words SECONDS BUNDLE-ID...
 import AppKit
 import ApplicationServices
@@ -12,11 +13,13 @@ func text(_ element: AXUIElement, _ names: [String]) -> String? {
     names.lazy.compactMap { value(element, $0) as? String }.first { !$0.isEmpty }
 }
 
+func children(_ element: AXUIElement) -> [AXUIElement] { value(element, "AXChildren") as? [AXUIElement] ?? [] }
+
 func walk(_ element: AXUIElement, _ depth: Int, _ found: inout [String]) {
     let role = value(element, "AXRole") as? String ?? ""
     switch role {
     case "AXWindow", "AXSheet": found.append("[\(role)] \(text(element, ["AXTitle"]) ?? "")")
-    case "AXStaticText", "AXTextArea": if let words = text(element, ["AXValue", "AXTitle"]) { found.append(words) }
+    case "AXStaticText", "AXTextArea": if let words = text(element, ["AXValue", "AXTitle"]) { found.append(String(words.prefix(300))) }
     case "AXButton", "AXCheckBox", "AXRadioButton":
         if let words = text(element, ["AXTitle", "AXDescription"]) {
             let on = value(element, "AXEnabled") as? Bool ?? true
@@ -24,28 +27,44 @@ func walk(_ element: AXUIElement, _ depth: Int, _ found: inout [String]) {
         }
     default: break
     }
-    if depth < 14 { for child in value(element, "AXChildren") as? [AXUIElement] ?? [] { walk(child, depth + 1, &found) } }
+    if depth < 14 { for child in children(element) { walk(child, depth + 1, &found) } }
 }
 
-func look(_ ids: [String]) -> [String] {
-    var found: [String] = []
-    for app in NSWorkspace.shared.runningApplications where ids.contains(app.bundleIdentifier ?? "") {
-        let windows = value(AXUIElementCreateApplication(app.processIdentifier), "AXWindows") as? [AXUIElement] ?? []
-        if !windows.isEmpty { found.append("\(app.bundleIdentifier ?? "?"):") }
-        for window in windows { walk(window, 0, &found) }
-    }
-    return found
+func button(_ element: AXUIElement, _ title: String, _ depth: Int = 0) -> AXUIElement? {
+    if value(element, "AXRole") as? String == "AXButton", value(element, "AXTitle") as? String == title { return element }
+    return depth < 14 ? children(element).lazy.compactMap { button($0, title, depth + 1) }.first : nil
 }
+
+func windows(_ ids: [String]) -> [(String, [AXUIElement])] {
+    NSWorkspace.shared.runningApplications.compactMap { app in
+        guard let id = app.bundleIdentifier, ids.contains(id),
+              let open = value(AXUIElementCreateApplication(app.processIdentifier), "AXWindows") as? [AXUIElement], !open.isEmpty
+        else { return nil }
+        return (id, open)
+    }
+}
+
+func words(_ ids: [String]) -> String {
+    var found: [String] = []
+    for (id, open) in windows(ids) {
+        found.append("Shown by \(id):")
+        for window in open { walk(window, 0, &found) }
+    }
+    return found.isEmpty ? "no window" : found.joined(separator: "\n")
+}
+
+func pause(_ seconds: Double) { RunLoop.current.run(until: Date().addingTimeInterval(seconds)) }
 
 let ids = Array(CommandLine.arguments.dropFirst(2))
-let end = Date().addingTimeInterval(Double(CommandLine.arguments[1]) ?? 20)
-let began = Date()
+let tries = Int((Double(CommandLine.arguments[1]) ?? 20) * 2)
 if !AXIsProcessTrusted() { print("not allowed to read windows") }
-while look(ids).isEmpty && Date() < end && Date() >= began.addingTimeInterval(-1) {
-    RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+for _ in 0..<tries where windows(ids).isEmpty { pause(0.5) }
+pause(3)  // let the window finish drawing
+print(words(ids))
+if let next = windows(ids).lazy.flatMap({ $0.1 }).compactMap({ button($0, "Continue") }).first {
+    AXUIElementPerformAction(next, "AXPress" as CFString)
+    pause(3)
+    print("\nAfter a click on Continue:\n" + words(ids))
 }
-RunLoop.current.run(until: Date().addingTimeInterval(3))  // let the window finish drawing
-let words = look(ids)
-print(words.isEmpty ? "no window" : words.joined(separator: "\n"))
 let screen = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
-print("Programs with a window: " + Set(screen.compactMap { $0[kCGWindowOwnerName as String] as? String }).sorted().joined(separator: ", "))
+print("\nPrograms with a window: " + Set(screen.compactMap { $0[kCGWindowOwnerName as String] as? String }).sorted().joined(separator: ", "))

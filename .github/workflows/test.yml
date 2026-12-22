@@ -63,6 +63,8 @@ jobs:
       - uses: actions/checkout@v7
       - name: Open every installer and write down the words
         run: ./look.sh "$DAY"
+      - name: Read the results
+        run: python3 judge_open.py "$DAY" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
