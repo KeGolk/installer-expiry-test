@@ -18,12 +18,17 @@ while IFS=$'\t' read -r name _ url <&3; do
 done 3< others.tsv
 pkgbuild --root empty --identifier test.unsigned --version 1 src/unsigned.pkg >/dev/null
 # own NAME WHAT-IT-SAYS makes a package of our own that needs something from the Mac or checks something first.
-mkdir -p check
+mkdir -p check texts
+page='<html><body><h1>Hello</h1><p>This is <b>our</b> text.</p></body></html>'
+echo "$page" > texts/page.txt
+echo "$page" > texts/page
 printf '#!/bin/sh\nexit 0\n' > check/check.sh
 chmod +x check/check.sh
 own() {
-  printf '%s' '<installer-gui-script minSpecVersion="2"><title>'"$1</title>$2"'<choices-outline><line choice="all"/></choices-outline><choice id="all"><pkg-ref id="test.unsigned"/></choice><pkg-ref id="test.unsigned">unsigned.pkg</pkg-ref></installer-gui-script>' > "$1.xml"
-  productbuild --distribution "$1.xml" --scripts check --package-path src "src/$1.pkg" >/dev/null
+  local title="<title>$1</title>"
+  [ "$1" = no-title ] && title=
+  printf '%s' '<installer-gui-script minSpecVersion="2">'"$title$2"'<choices-outline><line choice="all"/></choices-outline><choice id="all"><pkg-ref id="test.unsigned"/></choice><pkg-ref id="test.unsigned">unsigned.pkg</pkg-ref></installer-gui-script>' > "$1.xml"
+  productbuild --distribution "$1.xml" --resources texts --scripts check --package-path src "src/$1.pkg" >/dev/null
 }
 own needs-newer '<allowed-os-versions><os-version min="99.0"/></allowed-os-versions>'
 own own-check '<installation-check script="check()"/><script>function check() { return true }</script>'
@@ -31,6 +36,11 @@ own own-check-fails '<installation-check script="check()"/><script>function chec
 own runs-program '<options customize="never" allow-external-scripts="yes"/><installation-check script="check()"/><script>function check() { system.run("check.sh"); return true }</script>'
 own runs-program-unasked '<options customize="never"/><installation-check script="check()"/><script>function check() { system.run("check.sh"); return true }</script>'
 own may-run-program '<options customize="never" allow-external-scripts="yes"/>'
+own no-title ''
+own welcome-as-text '<welcome file="page.txt"/>'
+own welcome-no-ending '<welcome file="page"/>'
+own welcome-as-page '<welcome file="page.txt" mime-type="text/html"/>'
+cp src/unsigned.pkg src/one-part-only.pkg
 python3 make_others.py || exit 1
 swiftc -O words.swift -o words || exit 1
 
@@ -52,7 +62,7 @@ while IFS=$'\t' read -r name _ _ <&3; do
   f="pkgs/$name.pkg"
   [ -f "$f" ] && [[ $wanted == '  ' || $wanted == *" $name "* || $name == attached || $name == unsigned ]] || continue
   # Our own packages are not signed. Without the mark of a download the Mac does not mind, and Installer goes on to what they ask for.
-  case $name in needs-newer | own-check* | runs-program* | may-run-program) ;; *) false ;; esac || xattr -w com.apple.quarantine "0083;$(printf %x "$(date +%s)");Safari;$(uuidgen)" "$f"
+  case $name in needs-newer | own-check* | runs-program* | may-run-program | no-title | welcome-* | one-part-only) ;; *) false ;; esac || xattr -w com.apple.quarantine "0083;$(printf %x "$(date +%s)");Safari;$(uuidgen)" "$f"
   go_to "$day"
   open -F "$f" 2> "out/$name.txt" &  # waits until somebody closes a warning, so it must not hold up the rest
   limit 90 ./words 60 com.apple.installer com.apple.coreservices.uiagent >> "out/$name.txt" 2>&1 </dev/null

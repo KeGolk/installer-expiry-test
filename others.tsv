@@ -34,3 +34,8 @@ runs-program	Runs a program first and says so, opened without the mark of a down
 runs-program-unasked	Runs a program first and does not say so, opened without the mark of a download	made
 may-run-program	Says that it may run a program and runs none, opened without the mark of a download	made
 xquartz	Says that it may run a program and runs none, signed and checked by Apple (XQuartz 2.8.5)	https://github.com/XQuartz/XQuartz/releases/download/XQuartz-2.8.5/XQuartz-2.8.5.pkg
+no-title	Has no title, opened without the mark of a download	made
+one-part-only	The unsigned one again: a single part without a description, opened without the mark of a download	made
+welcome-as-text	Its welcome text is a web page called .txt, opened without the mark of a download	made
+welcome-no-ending	Its welcome text is a web page without an ending, opened without the mark of a download	made
+welcome-as-page	Its welcome text is a web page called .txt and says so, opened without the mark of a download	made
