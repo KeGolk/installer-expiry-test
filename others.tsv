@@ -20,6 +20,7 @@ changed-older-signature	The attached one with one byte changed in the older of i
 changed-newer-signature	The attached one with one byte changed in the newer of its two signatures	made
 changed-time-stamp	The attached one with one byte changed in its time stamp	made
 ticket-of-another	The not attached one with the ticket of the attached one	made
+changed-ticket	The attached one with one byte changed in its ticket	made
 rc-december-2018	A release candidate, signed in December 2018 (Node.js 8.14.1-rc.1)	https://nodejs.org/download/rc/v8.14.1-rc.1/node-v8.14.1-rc.1.pkg
 rc-may-2019	A release candidate, signed in May 2019 (Node.js 10.16.0-rc.3)	https://nodejs.org/download/rc/v10.16.0-rc.3/node-v10.16.0-rc.3.pkg
 signed-26-august-2019	Signed on 26 August 2019 (Node.js 12.9.1)	https://nodejs.org/dist/v12.9.1/node-v12.9.1.pkg

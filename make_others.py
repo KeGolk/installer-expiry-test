@@ -83,6 +83,7 @@ if __name__ == '__main__':
         'changed-newer-signature': flip(good, newer + maker + 100),
         'changed-time-stamp': flip(good, newer + stamp + 100),
         'ticket-of-another': other + ticket,
+        'changed-ticket': flip(good, len(good) - 100),
         'web-page': b'<!DOCTYPE html>\n<html><head><title>Download</title></head><body><p>Your download starts soon.</p></body></html>\n',
         'empty': b'',
     }
