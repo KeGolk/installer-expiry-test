@@ -7,8 +7,7 @@ on:
     - cron: '17 6 2 2 *'
     - cron: '17 14 2 2 *'
     # Only to see today that a planned run works. Taken out again after that.
-    - cron: '53 10 22 12 *'
-    - cron: '8 11 22 12 *'
+    - cron: '37 12-14 22 12 *'
   workflow_dispatch:
     inputs:
       macs:
