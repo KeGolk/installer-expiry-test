@@ -36,8 +36,58 @@ What we learned:
 
 - What Apple changes on its own servers by then. A moved clock cannot show that, so we run the test once more on the real 2 February 2027.
 - What happens after the click on Install in the window, because it asks for a password there. The installing itself was tried with the command.
-- Old installers that Apple never checked (not notarized). All six were checked.
+- Old installers that Apple never checked (not notarized). All six were checked. The ones that Apple never saw are stopped already today, see the next part.
 - Every installer there is. Six are a small sample.
+
+## What people see when something is wrong with an installer
+
+On 22 December 2026 the same three systems also opened 140 files, most of them broken, unsigned, unknown to Apple or unusual in another way, with the clock on the real day. A script wrote down every word and every button, in English. All three systems gave the same answers, except where a table says something else. [Every run](https://github.com/KeGolk/installer-expiry-test/actions/workflows/others.yml).
+
+| The file | What a double-click brings up |
+|---|---|
+| Signed, and checked by Apple | Installer, without a warning |
+| Signed by nobody, or with a certificate that does not come from Apple | A warning: "NAME" Not Opened |
+| Signed with a Developer ID, but never seen by Apple: four release candidates of Node.js, signed between December 2018 and January 2020 | The same warning, whatever the age |
+| One byte changed in its list of contents | The same warning |
+| Only its first 2,000 bytes, a web page, a ZIP archive or an empty file, each called .pkg | The same warning |
+| Only its first half | A message from Installer: Couldn't open "NAME" |
+| One byte changed inside | Installer, without a warning. After the click on Install: The installation failed |
+| One byte changed in the newer of its two signatures, or in the time stamp | The same, and then: The package "NAME" has an invalid signature |
+| One byte changed in the older of its two signatures | Installer, without a warning |
+| Apple's ticket is missing, damaged or belongs to another file | Installer, without a warning, as long as the Mac can ask Apple |
+| Its Distribution file says `allow-external-scripts="yes"` | Installer, and a question first: This package will run a program to determine if the software can be installed |
+
+An installer can also open without any warning and then not install, or ask for something. We built 91 files for that. Nobody signed them, so the script opened them without the mark that a browser puts on a download. Otherwise the warning comes first.
+
+| What the installer brings or asks for | What people see |
+|---|---|
+| Installer plug-ins, in a part called `PlugIns` | The same question first. A part called `Plugins` asks nothing |
+| macOS 10.9 or later, but before 12: `<os-version min="10.9" before="12"/>` | After the click on Continue: "NAME" can't be installed on this disk. The version of macOS is too new. A line with `before` and without `min` stops nobody |
+| macOS 10.13 or later, but before 27 | The same on macOS 27. The other two go on to the button Install |
+| macOS 26 or later: `<os-version min="26"/>` | The same on macOS 15, with other words: macOS version 26 or later is required. The other two install it |
+| A choice of places, in the line `domains`: `enable_anywhere`, `enable_currentUserHome`, `enable_localSystem`. electron-builder always writes it | One page more after the click on Continue: How do you want to install this software? |
+| The same line, and a macOS that does not fit | Continue stays grey on that page. If people may choose a disk, the reason comes only when they click it. If they may choose only between themselves and everybody, macOS 27 gives the reason, and macOS 15 and 26 say: You cannot install "NAME" in this location. If the line names only one of those two and nothing else, no reason comes at all |
+| A part that needs a newer macOS: `minimumSystemVersion` in its PackageInfo | After the click on Install: The installation failed. The package "NAME" requires a newer system version |
+| Parts that are all switched off | A last page where the button Install stays grey. No reason comes |
+| A read me and a license | One page each. After the license, people have to click Agree |
+| The home folder, and no other place | It goes into that folder, and the Mac asks for no password |
+| A file for /usr/bin or /System/Library/Extensions, a file or a folder next to /Applications, an empty folder for /usr/share | After the click on Install: This package is incompatible with this version of macOS. The only button is Quit |
+| Files for /Applications, /Library, /usr/local, /opt or /etc | It installs |
+| A restart, to log out or to shut down | The last page says so and has one button for it. Nothing tells people before |
+| More memory than any Mac has | A message right after the double-click, with the button Close |
+| Intel Macs only, or Macs with Apple chips only | Nothing special, up to the button Install. All three are Macs with Apple chips |
+
+Three things that surprised us:
+
+- `spctl` says "accepted" for a file that was changed inside after signing. `pkgutil --check-signature` says "package is invalid".
+- In the warning, the blue button is Move to Trash. So the Return key throws the file away.
+- A Mac that cannot reach Apple stops some checked installers without a ticket and opens others.
+
+The script switches the question for the password off, because nobody can type one there. For three files it left it on. Then macOS 15 and 26 ask after the click on Install: Installer is trying to install new software. Enter your password to allow this. macOS 27 says: Enter your password to continue with "Installer".
+
+What we did not see: what comes after the password, because the script types none, systems in other languages, Macs that a company manages, and Intel Macs. GitHub has an Intel Mac, but our script could not read any window there, not even the one of a good installer.
+
+Users of electron-builder [report](https://github.com/electron-userland/electron-builder/issues/10179) one more question on macOS 26: whether Installer may access data from other apps. It did not come up on these Macs.
 
 ## How the test works
 
