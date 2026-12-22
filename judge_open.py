@@ -15,7 +15,11 @@ OTHER = re.compile(r"can.t be installed", re.I)  # not about the signature
 
 
 def read(text):
-    """Returns the clock, what happened, whether Installer went on, and what it said."""
+    """Returns the clock, what happened, whether Installer went on, and what it said.
+
+    Without an attached ticket, the Mac asks Apple's server. That server's web certificate ends on
+    25 February 2027, so a Mac with a later clock cannot ask. A stop then says nothing.
+    """
     clock = re.search(r'^Clock: (\S+)', text, re.M)
     first, _, after = text.partition('Programs with a window:')[0].partition('After a click on Continue:')
     lines = list(dict.fromkeys(line.strip() for line in text.splitlines()))
@@ -24,6 +28,9 @@ def read(text):
     elif 'Shown by com.apple.coreservices.uiagent:' in first and WARNING.search(first):
         what = 'blocked'
     else:
+        what = 'could not tell'
+    cannot_ask = bool(clock) and clock.group(1) > '2027-02-25' and 'Ticket attached: no' in text
+    if what == 'blocked' and cannot_ask and 'unsigned.pkg' not in text:
         what = 'could not tell'
     window = first[first.find('Shown by'):].strip()
     return {'clock': clock.group(1) if clock else '-', 'what': what,
