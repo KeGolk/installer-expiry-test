@@ -1,6 +1,14 @@
 name: Do old installers still install?
 
 on:
+  # The real 2 February 2027, twice, because GitHub may drop a planned run. Nobody moves a clock then.
+  # The authority ends on 1 February at 22:12:15 UTC. GitHub stops planned runs after 60 days without a change here.
+  schedule:
+    - cron: '17 6 2 2 *'
+    - cron: '17 14 2 2 *'
+    # Only to see today that a planned run works. Taken out again after that.
+    - cron: '53 10 22 12 *'
+    - cron: '8 11 22 12 *'
   workflow_dispatch:
     inputs:
       macs:
@@ -27,8 +35,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mac: ${{ fromJSON(inputs.macs) }}
-        day: ${{ fromJSON(inputs.days) }}
+        mac: ${{ fromJSON(inputs.macs || '["macos-15", "macos-26", "xcode-27"]') }}
+        day: ${{ fromJSON(inputs.days || '["today"]') }}
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 45
     env:
@@ -53,8 +61,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mac: ${{ fromJSON(inputs.macs) }}
-        day: ${{ fromJSON(inputs.days) }}
+        mac: ${{ fromJSON(inputs.macs || '["macos-15", "macos-26", "xcode-27"]') }}
+        day: ${{ fromJSON(inputs.days || '["today"]') }}
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 30
     env:
