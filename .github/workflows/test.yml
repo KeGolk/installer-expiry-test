@@ -9,6 +9,9 @@ on:
       days:
         description: Which dates
         default: '["today", "2027-02-02", "2027-04-06"]'
+      ways:
+        description: install, open or both
+        default: both
 
 permissions:
   contents: read
@@ -19,6 +22,7 @@ defaults:
 
 jobs:
   install:
+    if: inputs.ways != 'open'
     name: Install, ${{ matrix.mac }}, ${{ matrix.day }}
     strategy:
       fail-fast: false
@@ -44,6 +48,7 @@ jobs:
             out/
 
   open:
+    if: inputs.ways != 'install'
     name: Open, ${{ matrix.mac }}, ${{ matrix.day }}
     strategy:
       fail-fast: false
