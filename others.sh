@@ -146,6 +146,18 @@ holding says-system an-app '' '<domains enable_localSystem="true"/>'
 holding says-anywhere an-app '' '<domains enable_anywhere="true"/>'
 needing part-needs-99-files 99.0 system-files
 with_old two-parts-needs-99 part-needs-99
+holding says-system-needs-99 an-app '' '<domains enable_localSystem="true"/>'"$(limits 99.0)"
+holding system-only an-app '' '<domains enable_anywhere="false" enable_currentUserHome="false" enable_localSystem="true"/>'
+holding system-only-needs-99 an-app '' '<domains enable_anywhere="false" enable_currentUserHome="false" enable_localSystem="true"/>'"$(limits 99.0)"
+holding root-only an-app '' '<options customize="never" rootVolumeOnly="true"/>'
+holding root-only-needs-26 an-app '' '<options customize="never" rootVolumeOnly="true"/>'"$(limits 26.0)"
+holding root-only-needs-99 an-app '' '<options customize="never" rootVolumeOnly="true"/>'"$(limits 99.0)"
+holding root-only-too-new an-app '' '<options customize="never" rootVolumeOnly="true"/>'"$(limits 10.9 12)"
+holding root-and-system an-app '' '<options customize="never" rootVolumeOnly="true"/><domains enable_anywhere="false" enable_currentUserHome="false" enable_localSystem="true"/>' # electron-builder from 26.17 on, when only this one place is allowed
+holding root-and-system-needs-99 an-app '' '<options customize="never" rootVolumeOnly="true"/><domains enable_anywhere="false" enable_currentUserHome="false" enable_localSystem="true"/>'"$(limits 99.0)"
+holding nothing-active an-app ' active="false"'
+holding nothing-selected an-app
+sed -i '' 's|<choice id="all">|<choice id="all" selected="false">|' nothing-selected.xml && productbuild --distribution nothing-selected.xml --package-path src src/nothing-selected.pkg >/dev/null
 own read-me '<readme file="page.txt"/>'
 own license-page '<license file="page.txt"/>'
 own both-pages '<readme file="page.txt"/><license file="page.txt"/>'
@@ -187,6 +199,12 @@ sudo security authorizationdb write system.install.software allow 2>/dev/null
 installer() { osascript -e "tell application \"System Events\" to tell process \"Installer\" to $1" 2>/dev/null; }
 # on_the_disk NAME: where people can choose the place, the page says nothing about their disk before they click on it.
 on_the_disk() { { echo; echo "After a click on the disk:"; CLICK='Macintosh HD' ONLY_LOOK=1 limit 30 ./words 5 com.apple.installer com.apple.coreservices.uiagent; } >> "out/$1.txt" 2>&1 </dev/null; }
+# The makers of electron-builder write that Installer on macOS 26 asks for the data of other apps, if an installer has the line domains. macOS writes down who asks and what comes of it.
+DATA='subsystem == "com.apple.TCC" AND eventMessage CONTAINS "SystemPolicyAppData" AND eventMessage CONTAINS[c] "installer"'
+for app in TextEdit Calculator Notes; do open -g -a "$app" 2>/dev/null; done
+sleep 8
+killall TextEdit Calculator Notes 2>/dev/null
+echo "Apps with data of their own: $(ls ~/Library/Containers 2>/dev/null | wc -l | tr -d ' ')" >> out/mac.txt
 # onwards NAME: clicks through the pages that still stand before the button Install, and writes each of them down.
 onwards() {
   local turn key
@@ -205,15 +223,16 @@ while IFS=$'\t' read -r name _ _ <&3; do
   f="pkgs/$name.pkg"
   [ -f "$f" ] && [[ $wanted == '  ' || $wanted == *" $name "* || $name == attached || $name == unsigned ]] || continue
   # Our own packages are not signed. Without the mark of a download the Mac does not mind, and Installer goes on to what they ask for.
-  case $name in own-check* | runs-program* | may-run-program | no-title | welcome-* | one-part-only | asks-* | scripts-required | title-* | plug-ins* | free-folders | too-new* | not-on-27 | restart* | logout | shutdown | system-files* | intel-* | apple-chips-only | needs-* | only-26 | not-on-26 | limit-and-files | own-place* | switched-off | old-part-* | home-only* | three-places* | two-places* | other-disk* | says-* | part-needs-* | product-needs-99 | two-parts-* | read-me | license-page | both-pages | customize-always | password*) ;; *) false ;; esac || xattr -w com.apple.quarantine "0083;$(printf %x "$(date +%s)");Safari;$(uuidgen)" "$f"
+  case $name in own-check* | runs-program* | may-run-program | no-title | welcome-* | one-part-only | asks-* | scripts-required | title-* | plug-ins* | free-folders | too-new* | not-on-27 | restart* | logout | shutdown | system-files* | intel-* | apple-chips-only | needs-* | only-26 | not-on-26 | limit-and-files | own-place* | switched-off | old-part-* | home-only* | three-places* | two-places* | other-disk* | says-* | system-only* | root-* | nothing-* | part-needs-* | product-needs-99 | two-parts-* | read-me | license-page | both-pages | customize-always | password*) ;; *) false ;; esac || xattr -w com.apple.quarantine "0083;$(printf %x "$(date +%s)");Safari;$(uuidgen)" "$f"
   # These have to ask for the password, like a Mac at home.
   case $name in password*) sudo security authorizationdb write system.install.software < password.plist 2>/dev/null ;; *) sudo security authorizationdb write system.install.software allow 2>/dev/null ;; esac
+  case $name in three-places | says-system | system-only | root-only | root-and-system) tccutil reset SystemPolicyAppData com.apple.installer >/dev/null 2>&1 ;; esac
   go_to "$day"
   open -F "$f" 2> "out/$name.txt" &  # waits until somebody closes a warning, so it must not hold up the rest
   limit 90 ./words 60 com.apple.installer com.apple.coreservices.uiagent >> "out/$name.txt" 2>&1 </dev/null
-  case $name in three-places-[nt]* | two-places*-needs-* | other-disk-needs-* | home-only-needs-*) on_the_disk "$name" ;; esac
-  case $name in three-places* | two-places* | other-disk* | home-only* | says-* | read-me | license-page | both-pages | customize-always) onwards "$name" ;; esac
-  case $name in attached | changed-inside* | changed-newer-signature | changed-time-stamp | restart* | logout | shutdown | system-files* | free-folders | plug-ins* | needs-26* | only-26 | not-on-2* | limit-and-files | own-place* | switched-off | old-part-* | home-only* | three-places* | two-places* | other-disk* | says-* | part-needs-* | product-needs-99 | two-parts-* | read-me | license-page | both-pages | customize-always | password*)
+  case $name in three-places-[nt]* | two-places*-needs-* | other-disk-needs-* | home-only-needs-* | says-system-needs-* | system-only-needs-* | root-*needs-* | root-only-too-new) on_the_disk "$name" ;; esac
+  case $name in three-places* | two-places* | other-disk* | home-only* | says-* | system-only* | root-* | nothing-* | read-me | license-page | both-pages | customize-always) onwards "$name" ;; esac
+  case $name in attached | changed-inside* | changed-newer-signature | changed-time-stamp | restart* | logout | shutdown | system-files* | free-folders | plug-ins* | needs-26* | only-26 | not-on-2* | limit-and-files | own-place* | switched-off | old-part-* | home-only* | three-places* | two-places* | other-disk* | says-* | system-only* | root-* | nothing-* | part-needs-* | product-needs-99 | two-parts-* | read-me | license-page | both-pages | customize-always | password*)
     osascript -e 'tell application "System Events" to tell process "Installer" to click button "Install" of window 1' >/dev/null 2>> "out/$name.txt" && sleep 25
     { echo; echo "After a click on Install:"; limit 30 ./words 5 com.apple.installer com.apple.coreservices.uiagent com.apple.SecurityAgent; } >> "out/$name.txt" 2>&1 </dev/null ;;
   esac
@@ -221,6 +240,10 @@ while IFS=$'\t' read -r name _ _ <&3; do
     { echo; echo "After a click on Allow:"
       osascript -e 'tell application "System Events" to tell process "Installer" to click button "Allow" of sheet 1 of window 1' && sleep 3
       limit 30 ./words 5 com.apple.installer com.apple.coreservices.uiagent; } >> "out/$name.txt" 2>&1 </dev/null ;;
+  esac
+  case $name in three-places | says-system | system-only | root-only | root-and-system)
+    { echo; echo "Windows of the program that asks for permissions:"; ONLY_LOOK=1 limit 20 ./words 3 com.apple.UserNotificationCenter | head -20
+      echo; echo "\$ log show, who asked for the data of other apps"; sudo log show --last 3m --style compact --predicate "$DATA" | cut -c1-400 | head -30; } >> "out/$name.txt" 2>&1 </dev/null ;;
   esac
   killall -9 Installer CoreServicesUIAgent open 2>/dev/null
   case $name in password*) sudo killall -9 SecurityAgent 2>/dev/null ;; esac
