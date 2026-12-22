@@ -1,0 +1,9 @@
+name	kind	url
+blackhole-2ch	old-stamped	https://existential.audio/downloads/BlackHole2ch-0.7.1.pkg
+git-credential-manager	old-stamped	https://github.com/git-ecosystem/git-credential-manager/releases/download/v3.0.2/gcm-osx-arm64-3.0.2.pkg
+zerotier-one	old-stamped-ended	https://download.zerotier.com/RELEASES/1.16.2/dist/ZeroTier%20One.pkg
+diskspace	old-stamped-ended	https://github.com/scriptingosx/diskspace/releases/download/v1/diskspace-1.pkg
+foxitreader	old-unstamped	https://cdn01.foxitsoftware.com/pub/foxit/reader/desktop/mac/2026.2.0/FoxitPDFReader20262.L10N.Setup.pkg
+trezor-bridge-app	old-unstamped-ended	https://data.trezor.io/bridge/2.0.27/trezor-bridge-2.0.27.pkg
+session-manager-plugin	new	https://session-manager-downloads.s3.amazonaws.com/plugin/1.2.936.0/mac_arm64/session-manager-plugin.pkg
+tailscale-app	new	https://pkgs.tailscale.com/stable/Tailscale-1.106.7-macos.pkg

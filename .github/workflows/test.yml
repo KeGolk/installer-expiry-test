@@ -1,0 +1,65 @@
+name: Do old installers still install?
+
+on:
+  workflow_dispatch:
+    inputs:
+      macs:
+        description: Which Macs
+        default: '["macos-15", "macos-26", "xcode-27"]'
+      days:
+        description: Which dates
+        default: '["today", "2027-02-02", "2027-04-06"]'
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  install:
+    name: Install, ${{ matrix.mac }}, ${{ matrix.day }}
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: ${{ fromJSON(inputs.macs) }}
+        day: ${{ fromJSON(inputs.days) }}
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 45
+    env:
+      DAY: ${{ matrix.day }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check and install every installer
+        run: ./collect.sh "$DAY"
+      - name: Read the results
+        run: python3 judge.py "$DAY" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: install-${{ matrix.mac }}-${{ matrix.day }}
+          path: |
+            results.tsv
+            out/
+
+  open:
+    name: Open, ${{ matrix.mac }}, ${{ matrix.day }}
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: ${{ fromJSON(inputs.macs) }}
+        day: ${{ fromJSON(inputs.days) }}
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 30
+    env:
+      DAY: ${{ matrix.day }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Open every installer and write down the words
+        run: ./look.sh "$DAY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: open-${{ matrix.mac }}-${{ matrix.day }}
+          path: out/
