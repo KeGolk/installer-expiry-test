@@ -156,3 +156,17 @@ root-any-home	Allows the disk of the system only, in its options, and every disk
 root-any-home-files	The same, and it puts a file into /usr/bin, opened without the mark of a download	made
 limit-in-check	Needs macOS 99, and says so in its check of the Mac, opened without the mark of a download	made
 limit-in-choice	Needs macOS 99, and says so in its choice, opened without the mark of a download	made
+check-no-scripts	Its own check says yes, and it says that it uses no scripts, opened without the mark of a download	made
+check-no-scripts-2	Its own check says no, and it says that it uses no scripts, opened without the mark of a download	made
+disk-check-no-scripts	Its own check of the disk says yes, and it says that it uses no scripts, opened without the mark of a download	made
+word-yes	Its only part is switched on with the word yes instead of true, opened without the mark of a download	made
+word-yes-no-scripts	The same, and it says that it uses no scripts, opened without the mark of a download	made
+word-both	Its only part is switched on at the start, and switched off in the word selected, opened without the mark of a download	made
+inside-hidden	A part is switched off, and a part inside it is switched on but hidden, opened without the mark of a download	made
+inside-hidden-2	A part for /usr/bin is switched off, a part inside it is switched on, and both are hidden, opened without the mark of a download	made
+one-part-missing	Has one part, and names a second one that is not in it, opened without the mark of a download	made
+outline-installer	Has two lists of its choices, and the one for Installer holds a part for /usr/bin, opened without the mark of a download	made
+outline-installer-only	Has only a list of its choices for Installer, opened without the mark of a download	made
+active-twice	Its only part is switched off in one line and switched on in the next, opened without the mark of a download	made
+active-twice-2	Its only part is switched on in one line and switched off in the next, opened without the mark of a download	made
+options-twice	Asks for the list of its parts in one line, and against it in the next, opened without the mark of a download	made

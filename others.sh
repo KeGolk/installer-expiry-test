@@ -206,6 +206,33 @@ holding root-any-home-files system-files '' '<options customize="never" rootVolu
 holding limit-in-check an-app '' '<installation-check><allowed-os-versions><os-version min="99.0"/></allowed-os-versions></installation-check>'
 holding limit-in-choice an-app
 sed -i '' 's|<choice id="all">|<choice id="all"><allowed-os-versions><os-version min="99.0"/></allowed-os-versions>|' limit-in-choice.xml && productbuild --distribution limit-in-choice.xml --package-path src src/limit-in-choice.pkg >/dev/null
+# The words that decide what a Mac gets, for the program Installer itself: another part of macOS answers some of them in another way.
+no_scripts='<options customize="never" require-scripts="false"/>'
+own check-no-scripts "$no_scripts"'<installation-check script="check()"/><script>function check() { return true }</script>'
+own check-no-scripts-2 "$no_scripts"'<installation-check script="check()"/><script>function check() { my.result.title = "No printer"; my.result.message = "This needs a printer."; my.result.type = "Fatal"; return false }</script>'
+own disk-check-no-scripts "$no_scripts"'<volume-check script="check()"/><script>function check() { return true }</script>'
+choice word-yes an-app 'selected="yes"' '<options customize="never"/>'
+choice word-yes-no-scripts an-app 'selected="yes"' "$no_scripts"
+choice word-both an-app 'start_selected="true" selected="false"' '<options customize="never"/>'
+inside inside-hidden an-app ' selected="false"' a-tool ' visible="false"'
+inside inside-hidden-2 system-files ' selected="false" visible="false"' an-app ' visible="false"'
+# written NAME WHAT-IT-SAYS: the installer with this description.
+written() {
+  printf '%s' '<installer-gui-script minSpecVersion="2"><title>'"$1"'</title>'"$2"'</installer-gui-script>' > "$1.xml"
+  productbuild --distribution "$1.xml" --package-path src "src/$1.pkg" >/dev/null
+}
+all='<choices-outline><line choice="all"/></choices-outline>'
+app='<pkg-ref id="an-app">an-app.pkg</pkg-ref>'
+written one-part-missing "$all"'<choice id="all"><pkg-ref id="an-app"/><pkg-ref id="a-tool"/></choice>'"$app"'<pkg-ref id="a-tool">a-tol.pkg</pkg-ref>'
+# productbuild packs only what the usual list names, so the list for Installer comes in afterwards.
+listed() { rm -rf opened && pkgutil --expand "src/$1.pkg" opened && sed -i '' "$2" opened/Distribution && pkgutil --flatten opened "src/$1.pkg"; }
+written outline-installer '<choices-outline><line choice="all"/><line choice="other"/></choices-outline><choice id="all"><pkg-ref id="an-app"/></choice><choice id="other"><pkg-ref id="system-files"/></choice>'"$app"'<pkg-ref id="system-files">system-files.pkg</pkg-ref>'
+listed outline-installer 's|<line choice="other"/>|</choices-outline><choices-outline ui="Installer"><line choice="other"/>|'
+written outline-installer-only "$all"'<choice id="all"><pkg-ref id="an-app"/></choice>'"$app"
+listed outline-installer-only 's|<choices-outline>|<choices-outline ui="Installer">|'
+written active-twice "$all"'<choice id="all"><pkg-ref id="an-app"/></choice><pkg-ref id="an-app" active="false"/><pkg-ref id="an-app" active="true">an-app.pkg</pkg-ref>'
+written active-twice-2 "$all"'<choice id="all"><pkg-ref id="an-app"/></choice><pkg-ref id="an-app" active="true"/><pkg-ref id="an-app" active="false">an-app.pkg</pkg-ref>'
+written options-twice '<options customize="always"/><options customize="never"/>'"$all"'<choice id="all"><pkg-ref id="an-app"/></choice>'"$app"
 own read-me '<readme file="page.txt"/>'
 own license-page '<license file="page.txt"/>'
 own both-pages '<readme file="page.txt"/><license file="page.txt"/>'
@@ -271,16 +298,16 @@ while IFS=$'\t' read -r name _ _ <&3; do
   f="pkgs/$name.pkg"
   [ -f "$f" ] && [[ $wanted == '  ' || $wanted == *" $name "* || $name == attached || $name == unsigned ]] || continue
   # Our own packages are not signed. Without the mark of a download the Mac does not mind, and Installer goes on to what they ask for.
-  case $name in own-check* | runs-program* | may-run-program | no-title | welcome-* | one-part-only | asks-* | scripts-required | title-* | plug-ins* | free-folders | too-new* | not-on-27 | restart* | logout | shutdown | system-files* | intel-* | apple-chips-only | needs-* | only-26 | not-on-26 | limit-and-files | own-place* | switched-off | old-part-* | home-only* | three-places* | two-places* | other-disk* | says-* | system-only* | root-* | nothing-* | question* | inside-* | limit-in-* | part-needs-* | product-needs-99 | two-parts-* | read-me | license-page | both-pages | customize-always | password*) ;; *) false ;; esac || xattr -w com.apple.quarantine "0083;$(printf %x "$(date +%s)");Safari;$(uuidgen)" "$f"
+  case $name in own-check* | runs-program* | may-run-program | no-title | welcome-* | one-part-only | asks-* | scripts-required | title-* | plug-ins* | free-folders | too-new* | not-on-27 | restart* | logout | shutdown | system-files* | intel-* | apple-chips-only | needs-* | only-26 | not-on-26 | limit-and-files | own-place* | switched-off | old-part-* | home-only* | three-places* | two-places* | other-disk* | says-* | system-only* | root-* | nothing-* | question* | inside-* | limit-in-* | check-no-* | disk-check-* | word-* | one-part-missing | outline-* | active-* | options-* | part-needs-* | product-needs-99 | two-parts-* | read-me | license-page | both-pages | customize-always | password*) ;; *) false ;; esac || xattr -w com.apple.quarantine "0083;$(printf %x "$(date +%s)");Safari;$(uuidgen)" "$f"
   # These have to ask for the password, like a Mac at home.
   case $name in password*) sudo security authorizationdb write system.install.software < password.plist 2>/dev/null ;; *) sudo security authorizationdb write system.install.software allow 2>/dev/null ;; esac
   case $name in three-places | says-system | system-only | root-only | root-and-system) tccutil reset SystemPolicyAppData com.apple.installer >/dev/null 2>&1 ;; esac
   go_to "$day"
-  open -F "$f" 2> "out/$name.txt" &  # waits until somebody closes a warning, so it must not hold up the rest
+  open -F "$f" 2>> "out/$name.txt" &  # waits until somebody closes a warning, so it must not hold up the rest. >> because it may complain late, and must not write over the words then
   limit 90 ./words 60 com.apple.installer com.apple.coreservices.uiagent >> "out/$name.txt" 2>&1 </dev/null
   case $name in three-places-[nt]* | two-places*-needs-* | other-disk-needs-* | home-only-needs-* | says-*-needs-* | system-only-needs-* | root-*needs-* | root-*-too-new) on_the_disk "$name" ;; esac
-  case $name in three-places* | two-places* | other-disk* | home-only* | says-* | system-only* | root-* | nothing-* | question* | inside-* | limit-in-* | read-me | license-page | both-pages | customize-always) onwards "$name" ;; esac
-  case $name in attached | changed-inside* | changed-newer-signature | changed-time-stamp | restart* | logout | shutdown | system-files* | free-folders | plug-ins* | needs-26* | only-26 | not-on-2* | limit-and-files | own-place* | switched-off | old-part-* | home-only* | three-places* | two-places* | other-disk* | says-* | system-only* | root-* | nothing-* | question* | inside-* | limit-in-* | part-needs-* | product-needs-99 | two-parts-* | read-me | license-page | both-pages | customize-always | password*)
+  case $name in three-places* | two-places* | other-disk* | home-only* | says-* | system-only* | root-* | nothing-* | question* | inside-* | limit-in-* | check-no-* | disk-check-* | word-* | one-part-missing | outline-* | active-* | options-* | read-me | license-page | both-pages | customize-always) onwards "$name" ;; esac
+  case $name in attached | changed-inside* | changed-newer-signature | changed-time-stamp | restart* | logout | shutdown | system-files* | free-folders | plug-ins* | needs-26* | only-26 | not-on-2* | limit-and-files | own-place* | switched-off | old-part-* | home-only* | three-places* | two-places* | other-disk* | says-* | system-only* | root-* | nothing-* | question* | inside-* | limit-in-* | check-no-* | disk-check-* | word-* | one-part-missing | outline-* | active-* | options-* | part-needs-* | product-needs-99 | two-parts-* | read-me | license-page | both-pages | customize-always | password*)
     osascript -e 'tell application "System Events" to tell process "Installer" to click button "Install" of window 1' >/dev/null 2>> "out/$name.txt" && sleep 25
     { echo; echo "After a click on Install:"; limit 30 ./words 5 com.apple.installer com.apple.coreservices.uiagent com.apple.SecurityAgent; } >> "out/$name.txt" 2>&1 </dev/null ;;
   esac
