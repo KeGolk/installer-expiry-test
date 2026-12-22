@@ -104,3 +104,13 @@ customize-always	Shows the list of its parts at once, opened without the mark of
 password	An ordinary installer, on a Mac that asks for the password, opened without the mark of a download	made
 password-home	Installs into the home folder only, on a Mac that asks for the password, opened without the mark of a download	made
 password-files	Puts a file into /usr/bin, on a Mac that asks for the password, opened without the mark of a download	made
+two-places-needs-99	Lets people choose: for everybody or for themselves, and needs macOS 99, opened without the mark of a download	made
+two-places-2-needs-99	Lets people choose: for everybody or another disk, and needs macOS 99, opened without the mark of a download	made
+other-disk-needs-99	Lets people choose a disk, and nothing else, and needs macOS 99, opened without the mark of a download	made
+home-only-needs-99	Installs into the home folder only, and needs macOS 99, opened without the mark of a download	made
+three-places-list	Lets people choose a place, and shows the list of its parts at once, opened without the mark of a download	made
+says-home	Says that the home folder is allowed, and nothing about the other places, opened without the mark of a download	made
+says-system	Says that the disk of the system is allowed, and nothing about the other places, opened without the mark of a download	made
+says-anywhere	Says that every disk is allowed, and nothing about the other places, opened without the mark of a download	made
+part-needs-99-files	A single part that needs macOS 99 and puts a file into /usr/bin, opened without the mark of a download	made
+two-parts-needs-99	Holds two parts, and one of them needs macOS 99, opened without the mark of a download	made

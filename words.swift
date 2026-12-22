@@ -44,7 +44,7 @@ func round(_ element: AXUIElement, _ depth: Int, _ found: inout [String]) {
 }
 
 func button(_ element: AXUIElement, _ title: String, _ depth: Int = 0) -> AXUIElement? {
-    if value(element, "AXRole") as? String == "AXButton", value(element, "AXTitle") as? String == title { return element }
+    if value(element, "AXRole") as? String == "AXButton", text(element, ["AXTitle", "AXDescription"]) == title { return element }
     return depth < 14 ? children(element).lazy.compactMap { button($0, title, depth + 1) }.first : nil
 }
 
@@ -95,6 +95,17 @@ func wait() {
 }
 wait()
 if words(ids).contains("Verifying “") { wait() }  // it came up late
+if let name = ProcessInfo.processInfo.environment["CLICK"] {  // with the mouse, twice, in case the first click only brings the window to the front
+    var point = CGPoint.zero, size = CGSize.zero
+    if let thing = windows(ids).lazy.flatMap({ $0.1 }).compactMap({ button($0, name) }).first, let at = value(thing, "AXPosition"), let box = value(thing, "AXSize"),
+       AXValueGetValue(at as! AXValue, .cgPoint, &point), AXValueGetValue(box as! AXValue, .cgSize, &size) {
+        let middle = CGPoint(x: point.x + size.width / 2, y: point.y + size.height / 2)
+        for _ in 1...2 {
+            for kind in [CGEventType.leftMouseDown, .leftMouseUp] { CGEvent(mouseEventSource: nil, mouseType: kind, mouseCursorPosition: middle, mouseButton: .left)?.post(tap: .cghidEventTap) }
+            pause(2)
+        }
+    } else { print("nothing here is called \(name)") }
+}
 print(words(ids))
 let stands = places(ids)
 var later = ""
