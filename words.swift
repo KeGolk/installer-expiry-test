@@ -15,19 +15,19 @@ func text(_ element: AXUIElement, _ names: [String]) -> String? {
 
 func children(_ element: AXUIElement) -> [AXUIElement] { value(element, "AXChildren") as? [AXUIElement] ?? [] }
 
-func walk(_ element: AXUIElement, _ depth: Int, _ found: inout [String]) {
-    let role = value(element, "AXRole") as? String ?? ""
+func walk(_ element: AXUIElement, _ depth: Int, _ above: CFTypeRef?, _ found: inout [String]) {
+    let role = value(element, "AXRole") as? String ?? "", main = value(element, "AXDefaultButton") ?? above  // the blue button, the one that Return presses
     switch role {
     case "AXWindow", "AXSheet": found.append("[\(role)] \(text(element, ["AXTitle"]) ?? "")")
     case "AXStaticText", "AXTextArea": if let words = text(element, ["AXValue", "AXTitle"]) { found.append(String(words.prefix(300))) }
     case "AXButton", "AXCheckBox", "AXRadioButton":
         if let words = text(element, ["AXTitle", "AXDescription"]) {
             let on = value(element, "AXEnabled") as? Bool ?? true
-            found.append("(\(words))\(on ? "" : " greyed out")")
+            found.append("(\(words))\(on ? "" : " greyed out")\(main.map { CFEqual($0, element) } == true ? " blue" : "")")
         }
     default: break
     }
-    if depth < 14 { for child in children(element) { walk(child, depth + 1, &found) } }
+    if depth < 14 { for child in children(element) { walk(child, depth + 1, main, &found) } }
 }
 
 func button(_ element: AXUIElement, _ title: String, _ depth: Int = 0) -> AXUIElement? {
@@ -48,7 +48,7 @@ func words(_ ids: [String]) -> String {
     var found: [String] = []
     for (id, open) in windows(ids) {
         found.append("Shown by \(id):")
-        for window in open { walk(window, 0, &found) }
+        for window in open { walk(window, 0, nil, &found) }
     }
     return found.isEmpty ? "no window" : found.joined(separator: "\n")
 }
