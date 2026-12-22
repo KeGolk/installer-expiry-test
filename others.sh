@@ -174,6 +174,38 @@ holding nothing-selected-2 an-app '' '<options customize="never"/>'
 sed -i '' 's|<choice id="all">|<choice id="all" selected="false">|' nothing-selected-2.xml && productbuild --distribution nothing-selected-2.xml --package-path src src/nothing-selected-2.pkg >/dev/null
 holding nothing-started an-app
 sed -i '' 's|<choice id="all">|<choice id="all" start_selected="false">|' nothing-started.xml && productbuild --distribution nothing-started.xml --package-path src src/nothing-started.pkg >/dev/null
+# choice NAME PART ATTRIBUTES [OPTIONS]: the installer with this part, and its choice has these attributes.
+choice() {
+  holding "$1" "$2" '' "${4-}"
+  sed -i '' "s|<choice id=\"all\">|<choice id=\"all\" $3>|" "$1.xml"
+  productbuild --distribution "$1.xml" --package-path src "src/$1.pkg" >/dev/null
+}
+choice nothing-started-2 an-app 'start_selected="false"' '<options customize="never"/>'
+choice nothing-started-3 an-app 'start_selected="false" start_enabled="false"'
+choice nothing-started-4 an-app 'start_selected="false"' '<options customize="always"/>'
+choice nothing-selected-3 an-app 'selected="false"' '<options customize="always"/>'
+choice nothing-selected-4 an-app 'selected="false"' '<domains enable_anywhere="true" enable_currentUserHome="true" enable_localSystem="true"/>'
+choice part-needs-99-required part-needs-99 'start_selected="true" start_enabled="false"'
+always="system.compareVersions(my.target.systemVersion.ProductVersion, '10.9') >= 0"
+choice question an-app "selected=\"$always\"" '<options customize="never"/>'
+choice question-no-scripts an-app "selected=\"$always\"" '<options customize="never" require-scripts="false"/>' # productbuild writes this word when it makes the description by itself
+holding question-no-scripts-2 an-app " active=\"$always\"" '<options customize="never" require-scripts="false"/>'
+holding nothing-named an-app
+sed -i '' 's|>an-app.pkg<|>an-ap.pkg<|' nothing-named.xml && productbuild --distribution nothing-named.xml --package-path src src/nothing-named.pkg >/dev/null
+holding nothing-listed an-app
+sed -i '' 's|<choices-outline>.*</choices-outline>|<choices-outline/>|' nothing-listed.xml && productbuild --distribution nothing-listed.xml --package-path src src/nothing-listed.pkg >/dev/null
+# inside NAME OUTER-PART ATTRIBUTES INNER-PART ATTRIBUTES: one choice inside another one, each with a part of its own.
+inside() {
+  printf '%s' '<installer-gui-script minSpecVersion="2"><title>'"$1"'</title><choices-outline><line choice="outer"><line choice="inner"/></line></choices-outline><choice id="outer" title="Outer"'"$3"'><pkg-ref id="'"$2"'"/></choice><choice id="inner" title="Inner"'"$5"'><pkg-ref id="'"$4"'"/></choice><pkg-ref id="'"$2"'">'"$2"'.pkg</pkg-ref><pkg-ref id="'"$4"'">'"$4"'.pkg</pkg-ref></installer-gui-script>' > "$1.xml"
+  productbuild --distribution "$1.xml" --package-path src "src/$1.pkg" >/dev/null
+}
+inside inside-off system-files ' selected="false" enabled="false" visible="false"' an-app ''
+inside inside-started an-app '' a-tool ' start_selected="false"'
+holding root-any-home an-app '' '<options customize="never" rootVolumeOnly="true"/><domains enable_anywhere="true" enable_currentUserHome="true" enable_localSystem="false"/>'
+holding root-any-home-files system-files '' '<options customize="never" rootVolumeOnly="true"/><domains enable_anywhere="true" enable_currentUserHome="true" enable_localSystem="false"/>'
+holding limit-in-check an-app '' '<installation-check><allowed-os-versions><os-version min="99.0"/></allowed-os-versions></installation-check>'
+holding limit-in-choice an-app
+sed -i '' 's|<choice id="all">|<choice id="all"><allowed-os-versions><os-version min="99.0"/></allowed-os-versions>|' limit-in-choice.xml && productbuild --distribution limit-in-choice.xml --package-path src src/limit-in-choice.pkg >/dev/null
 own read-me '<readme file="page.txt"/>'
 own license-page '<license file="page.txt"/>'
 own both-pages '<readme file="page.txt"/><license file="page.txt"/>'
@@ -239,7 +271,7 @@ while IFS=$'\t' read -r name _ _ <&3; do
   f="pkgs/$name.pkg"
   [ -f "$f" ] && [[ $wanted == '  ' || $wanted == *" $name "* || $name == attached || $name == unsigned ]] || continue
   # Our own packages are not signed. Without the mark of a download the Mac does not mind, and Installer goes on to what they ask for.
-  case $name in own-check* | runs-program* | may-run-program | no-title | welcome-* | one-part-only | asks-* | scripts-required | title-* | plug-ins* | free-folders | too-new* | not-on-27 | restart* | logout | shutdown | system-files* | intel-* | apple-chips-only | needs-* | only-26 | not-on-26 | limit-and-files | own-place* | switched-off | old-part-* | home-only* | three-places* | two-places* | other-disk* | says-* | system-only* | root-* | nothing-* | part-needs-* | product-needs-99 | two-parts-* | read-me | license-page | both-pages | customize-always | password*) ;; *) false ;; esac || xattr -w com.apple.quarantine "0083;$(printf %x "$(date +%s)");Safari;$(uuidgen)" "$f"
+  case $name in own-check* | runs-program* | may-run-program | no-title | welcome-* | one-part-only | asks-* | scripts-required | title-* | plug-ins* | free-folders | too-new* | not-on-27 | restart* | logout | shutdown | system-files* | intel-* | apple-chips-only | needs-* | only-26 | not-on-26 | limit-and-files | own-place* | switched-off | old-part-* | home-only* | three-places* | two-places* | other-disk* | says-* | system-only* | root-* | nothing-* | question* | inside-* | limit-in-* | part-needs-* | product-needs-99 | two-parts-* | read-me | license-page | both-pages | customize-always | password*) ;; *) false ;; esac || xattr -w com.apple.quarantine "0083;$(printf %x "$(date +%s)");Safari;$(uuidgen)" "$f"
   # These have to ask for the password, like a Mac at home.
   case $name in password*) sudo security authorizationdb write system.install.software < password.plist 2>/dev/null ;; *) sudo security authorizationdb write system.install.software allow 2>/dev/null ;; esac
   case $name in three-places | says-system | system-only | root-only | root-and-system) tccutil reset SystemPolicyAppData com.apple.installer >/dev/null 2>&1 ;; esac
@@ -247,8 +279,8 @@ while IFS=$'\t' read -r name _ _ <&3; do
   open -F "$f" 2> "out/$name.txt" &  # waits until somebody closes a warning, so it must not hold up the rest
   limit 90 ./words 60 com.apple.installer com.apple.coreservices.uiagent >> "out/$name.txt" 2>&1 </dev/null
   case $name in three-places-[nt]* | two-places*-needs-* | other-disk-needs-* | home-only-needs-* | says-*-needs-* | system-only-needs-* | root-*needs-* | root-*-too-new) on_the_disk "$name" ;; esac
-  case $name in three-places* | two-places* | other-disk* | home-only* | says-* | system-only* | root-* | nothing-* | read-me | license-page | both-pages | customize-always) onwards "$name" ;; esac
-  case $name in attached | changed-inside* | changed-newer-signature | changed-time-stamp | restart* | logout | shutdown | system-files* | free-folders | plug-ins* | needs-26* | only-26 | not-on-2* | limit-and-files | own-place* | switched-off | old-part-* | home-only* | three-places* | two-places* | other-disk* | says-* | system-only* | root-* | nothing-* | part-needs-* | product-needs-99 | two-parts-* | read-me | license-page | both-pages | customize-always | password*)
+  case $name in three-places* | two-places* | other-disk* | home-only* | says-* | system-only* | root-* | nothing-* | question* | inside-* | limit-in-* | read-me | license-page | both-pages | customize-always) onwards "$name" ;; esac
+  case $name in attached | changed-inside* | changed-newer-signature | changed-time-stamp | restart* | logout | shutdown | system-files* | free-folders | plug-ins* | needs-26* | only-26 | not-on-2* | limit-and-files | own-place* | switched-off | old-part-* | home-only* | three-places* | two-places* | other-disk* | says-* | system-only* | root-* | nothing-* | question* | inside-* | limit-in-* | part-needs-* | product-needs-99 | two-parts-* | read-me | license-page | both-pages | customize-always | password*)
     osascript -e 'tell application "System Events" to tell process "Installer" to click button "Install" of window 1' >/dev/null 2>> "out/$name.txt" && sleep 25
     { echo; echo "After a click on Install:"; limit 30 ./words 5 com.apple.installer com.apple.coreservices.uiagent com.apple.SecurityAgent; } >> "out/$name.txt" 2>&1 </dev/null ;;
   esac

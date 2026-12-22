@@ -139,3 +139,20 @@ says-anywhere-needs-99	Says that every disk is allowed, and needs macOS 99, open
 nothing-active-2	Its only part is switched off, in the reference, and people cannot see the list, opened without the mark of a download	made
 nothing-selected-2	Its only part is switched off, in the choice, and people cannot see the list, opened without the mark of a download	made
 nothing-started	Its only part is switched off at the start, and people can switch it on, opened without the mark of a download	made
+nothing-started-2	The same, but people cannot see the list, opened without the mark of a download	made
+nothing-started-3	The same, but people cannot switch it on, opened without the mark of a download	made
+nothing-started-4	The same, and it shows the list of its parts at once, opened without the mark of a download	made
+nothing-selected-3	Its only part is switched off, in the choice, and it shows the list of its parts at once, opened without the mark of a download	made
+nothing-selected-4	Its only part is switched off, in the choice, and people can choose the place, opened without the mark of a download	made
+part-needs-99-required	Its only part needs macOS 99, and people cannot switch it off, opened without the mark of a download	made
+question	Its only part is switched on by a question to the Mac: macOS 10.9 or later?, opened without the mark of a download	made
+question-no-scripts	The same, but it says that it uses no scripts, opened without the mark of a download	made
+question-no-scripts-2	The same, but the question is in the reference, opened without the mark of a download	made
+nothing-named	Names a part that is not in it, because of a typing error, opened without the mark of a download	made
+nothing-listed	Its only part is missing in the list of its choices, opened without the mark of a download	made
+inside-off	A part for /usr/bin is switched off, and a part inside it is switched on, opened without the mark of a download	made
+inside-started	A part has another part inside it, and that one is switched off at the start, opened without the mark of a download	made
+root-any-home	Allows the disk of the system only, in its options, and every disk and the home folder in its places, opened without the mark of a download	made
+root-any-home-files	The same, and it puts a file into /usr/bin, opened without the mark of a download	made
+limit-in-check	Needs macOS 99, and says so in its check of the Mac, opened without the mark of a download	made
+limit-in-choice	Needs macOS 99, and says so in its choice, opened without the mark of a download	made
