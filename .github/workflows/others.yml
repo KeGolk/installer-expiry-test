@@ -1,0 +1,42 @@
+name: What does a Mac say about a broken installer?
+
+on:
+  workflow_dispatch:
+    inputs:
+      macs:
+        description: Which Macs
+        default: '["macos-15", "macos-26", "xcode-27"]'
+      asks:
+        description: Can the Mac ask Apple?
+        default: '["answer", "no-answer"]'
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  look:
+    name: ${{ matrix.mac }}, ${{ matrix.ask }}
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: ${{ fromJSON(inputs.macs) }}
+        ask: ${{ fromJSON(inputs.asks) }}
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 45
+    env:
+      ASK: ${{ matrix.ask }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Open every file and write down the words
+        run: ./others.sh "$ASK"
+      - name: Read the results
+        run: python3 others.py "$ASK" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: others-${{ matrix.mac }}-${{ matrix.ask }}
+          path: out/

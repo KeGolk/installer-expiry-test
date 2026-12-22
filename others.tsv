@@ -1,0 +1,17 @@
+name	kind	url
+attached	Signed, checked by Apple, ticket attached (AWS Session Manager plugin 1.2.936.0)	https://session-manager-downloads.s3.amazonaws.com/plugin/1.2.936.0/mac_arm64/session-manager-plugin.pkg
+not-attached	Signed, checked by Apple, no ticket attached (ZeroTier One 1.16.2)	https://download.zerotier.com/RELEASES/1.16.2/dist/ZeroTier%20One.pkg
+signed-october-2019	Signed in October 2019 (Node.js 10.17.0)	https://nodejs.org/dist/v10.17.0/node-v10.17.0.pkg
+signed-august-2019	Signed in August 2019 (Go 1.12.9)	https://dl.google.com/go/go1.12.9.darwin-amd64.pkg
+signed-march-2019	Signed in March 2019 (Node.js 10.15.3)	https://nodejs.org/dist/v10.15.3/node-v10.15.3.pkg
+signed-2018	Signed in 2018 (MacPorts 2.5.4)	https://github.com/macports/macports-base/releases/download/v2.5.4/MacPorts-2.5.4-10.14-Mojave.pkg
+unsigned	Signed by nobody	made
+self-made	Signed with a certificate we made ourselves, not one from Apple	made
+changed-inside	The attached one with one byte changed inside	made
+changed-inside-2	The not attached one with one byte changed inside	made
+changed-list	The attached one with one byte changed in its list of contents	made
+half	The first half of the attached one	made
+stub	The first 2,000 bytes of the attached one	made
+web-page	A web page with the name of an installer	made
+zip	A ZIP archive with the name of an installer	made
+empty	An empty file with the name of an installer	made
