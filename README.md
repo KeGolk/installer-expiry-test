@@ -41,7 +41,7 @@ What we learned:
 
 ## What people see when something is wrong with an installer
 
-On 22 December 2026 the same three systems also opened 140 files, most of them broken, unsigned, unknown to Apple or unusual in another way, with the clock on the real day. A script wrote down every word and every button, in English. All three systems gave the same answers, except where a table says something else. [Every run](https://github.com/KeGolk/installer-expiry-test/actions/workflows/others.yml).
+On 22 December 2026 the same three systems also opened 171 files, most of them broken, unsigned, unknown to Apple or unusual in another way, with the clock on the real day. A script wrote down every word and every button, in English. All three systems gave the same answers, except where a table says something else. [Every run](https://github.com/KeGolk/installer-expiry-test/actions/workflows/others.yml).
 
 | The file | What a double-click brings up |
 |---|---|
@@ -57,7 +57,7 @@ On 22 December 2026 the same three systems also opened 140 files, most of them b
 | Apple's ticket is missing, damaged or belongs to another file | Installer, without a warning, as long as the Mac can ask Apple |
 | Its Distribution file says `allow-external-scripts="yes"` | Installer, and a question first: This package will run a program to determine if the software can be installed |
 
-An installer can also open without any warning and then not install, or ask for something. We built 91 files for that. Nobody signed them, so the script opened them without the mark that a browser puts on a download. Otherwise the warning comes first.
+An installer can also open without any warning and then not install, or ask for something. We built 122 files for that. Nobody signed them, so the script opened them without the mark that a browser puts on a download. Otherwise the warning comes first.
 
 | What the installer brings or asks for | What people see |
 |---|---|
@@ -69,6 +69,9 @@ An installer can also open without any warning and then not install, or ask for 
 | The same line, and a macOS that does not fit | Continue stays grey on that page. If people may choose a disk, the reason comes only when they click it. If they may choose only between themselves and everybody, macOS 27 gives the reason, and macOS 15 and 26 say: You cannot install "NAME" in this location. If the line names only one of those two and nothing else, no reason comes at all |
 | A part that needs a newer macOS: `minimumSystemVersion` in its PackageInfo | After the click on Install: The installation failed. The package "NAME" requires a newer system version |
 | Parts that are all switched off | A last page where the button Install stays grey. No reason comes |
+| Parts that people have to switch on themselves | The list of the parts, and a grey button Install. No word says that they have to tick one first |
+| A part that its Distribution file names and that is not in the file | After the click on Install: The installation failed. The Installer can't locate the data it needs to install the software |
+| A check of its own that says no | A message in the maker's own words, right after the double-click, with the button Close |
 | A read me and a license | One page each. After the license, people have to click Agree |
 | The home folder, and no other place | It goes into that folder, and the Mac asks for no password |
 | A file for /usr/bin or /System/Library/Extensions, a file or a folder next to /Applications, an empty folder for /usr/share | After the click on Install: This package is incompatible with this version of macOS. The only button is Quit |
