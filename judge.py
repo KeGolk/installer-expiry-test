@@ -25,7 +25,13 @@ def installs(row):
 
 
 def accepted(row):
-    """Did Gatekeeper accept the file?"""
+    """Did Gatekeeper accept the file?
+
+    Without an attached ticket, Gatekeeper asks Apple's server. That server's web certificate ends on
+    25 February 2027, so a Mac with a later clock cannot ask, and "Unnotarized" says nothing.
+    """
+    if row['clock_before'] > '2027-02-25' and row['stapled'] == 'no' and 'Unnotarized' in row['spctl']:
+        return None
     return {'accepted': True, 'rejected': False}.get(row['spctl'].split(' ')[0])
 
 

@@ -2,4 +2,5 @@ pkgs/
 empty/
 out/
 results.tsv
+words
 __pycache__/
