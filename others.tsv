@@ -39,3 +39,12 @@ one-part-only	The unsigned one again: a single part without a description, opene
 welcome-as-text	Its welcome text is a web page called .txt, opened without the mark of a download	made
 welcome-no-ending	Its welcome text is a web page without an ending, opened without the mark of a download	made
 welcome-as-page	Its welcome text is a web page called .txt and says so, opened without the mark of a download	made
+changed-xquartz	XQuartz with one byte changed inside	made
+asks-not-required	Says that it may run a program, and that it needs no scripts, opened without the mark of a download	made
+asks-1	Says 1 where others say yes, opened without the mark of a download	made
+asks-YES	Says YES where others say yes, opened without the mark of a download	made
+asks-no	Says that it runs no program, opened without the mark of a download	made
+scripts-required	Says that it needs its own scripts, and runs a check, opened without the mark of a download	made
+title-as-key	Its title is a key without a translation, opened without the mark of a download	made
+title-in-english	Its title is a key with an English and a German translation, opened without the mark of a download	made
+title-in-german	Its title is a key with a German translation only, and so is its welcome text, opened without the mark of a download	made

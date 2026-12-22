@@ -87,6 +87,9 @@ if __name__ == '__main__':
         'web-page': b'<!DOCTYPE html>\n<html><head><title>Download</title></head><body><p>Your download starts soon.</p></body></html>\n',
         'empty': b'',
     }
+    if (src / 'xquartz.pkg').exists():
+        asks = (src / 'xquartz.pkg').read_bytes()
+        made['changed-xquartz'] = flip(asks, len(asks) // 2)
     for name, data in made.items():
         (out / f'{name}.pkg').write_bytes(data)
     with zipfile.ZipFile(out / 'zip.pkg', 'w', zipfile.ZIP_DEFLATED) as z:
