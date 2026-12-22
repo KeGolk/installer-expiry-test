@@ -53,6 +53,24 @@ func words(_ ids: [String]) -> String {
     return found.isEmpty ? "no window" : found.joined(separator: "\n")
 }
 
+/// Where everything stands in the window: left edge, top edge, width and height, counted from the window's top left corner.
+func places(_ ids: [String]) -> String {
+    var found: [String] = []
+    func look(_ element: AXUIElement, _ depth: Int, _ corner: CGPoint) {
+        let role = value(element, "AXRole") as? String ?? ""
+        var corner = corner, point = CGPoint.zero, size = CGSize.zero
+        if let at = value(element, "AXPosition"), let box = value(element, "AXSize"),
+           AXValueGetValue(at as! AXValue, .cgPoint, &point), AXValueGetValue(box as! AXValue, .cgSize, &size) {
+            if role == "AXWindow" { corner = point }
+            let words = text(element, ["AXTitle", "AXValue", "AXDescription"]) ?? ""
+            found.append("\(Int(point.x - corner.x)) \(Int(point.y - corner.y)) \(Int(size.width)) \(Int(size.height)) \(role) \(words.prefix(30).replacingOccurrences(of: "\n", with: " "))")
+        }
+        if depth < 14 { for child in children(element) { look(child, depth + 1, corner) } }
+    }
+    for (_, open) in windows(ids) { for window in open { look(window, 0, .zero) } }
+    return found.joined(separator: "\n")
+}
+
 func pause(_ seconds: Double) { RunLoop.current.run(until: Date().addingTimeInterval(seconds)) }
 
 let ids = Array(CommandLine.arguments.dropFirst(2))
@@ -65,6 +83,7 @@ func wait() {
 wait()
 if words(ids).contains("Verifying “") { wait() }  // it came up late
 print(words(ids))
+let stands = places(ids)
 if let next = windows(ids).lazy.flatMap({ $0.1 }).compactMap({ button($0, "Continue") }).first {
     AXUIElementPerformAction(next, "AXPress" as CFString)
     pause(3)
@@ -72,3 +91,4 @@ if let next = windows(ids).lazy.flatMap({ $0.1 }).compactMap({ button($0, "Conti
 }
 let screen = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
 print("\nPrograms with a window: " + Set(screen.compactMap { $0[kCGWindowOwnerName as String] as? String }).sorted().joined(separator: ", "))
+print("\nWhere things stand in the first window, as left, top, width, height:\n" + stands)

@@ -17,7 +17,7 @@ def read(text):
     first = re.split(r'\nAfter a click on |\nPrograms with a window:', text)[0]
     who = re.search(r'Shown by (\S+):', first)
     lines = [ROLE.sub('', line).strip() for line in first[who.end():].splitlines()] if who else []
-    buttons = [line for line in lines if re.fullmatch(r'\(.*\)( greyed out)?', line)]
+    buttons = [line for line in lines if re.fullmatch(r'\(.*\)( greyed out| blue)*', line)]
     words = [line for line in dict.fromkeys(lines) if line and line not in buttons]
     signed = re.search(r'\$ pkgutil --check-signature\n(?:Package .*\n)?\s*(.*)', text)
     quick = re.search(r'\$ spctl .*\n.*?(accepted|rejected|error.*)', text)
