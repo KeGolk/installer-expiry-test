@@ -14,7 +14,7 @@ PROGRAM = {'com.apple.installer': 'Installer', 'com.apple.coreservices.uiagent':
 
 def read(text):
     """Who showed a window first, and the words and buttons in it."""
-    first = re.split(r'\nAfter a click on Continue:|\nPrograms with a window:', text)[0]
+    first = re.split(r'\nAfter a click on |\nPrograms with a window:', text)[0]
     who = re.search(r'Shown by (\S+):', first)
     lines = [ROLE.sub('', line).strip() for line in first[who.end():].splitlines()] if who else []
     buttons = [line for line in lines if re.fullmatch(r'\(.*\)( greyed out)?', line)]
@@ -44,7 +44,7 @@ if __name__ == '__main__':
     known = {
         'the good one opens in Installer': found['attached']['by'] == 'Installer' and '(Continue)' in found['attached']['buttons'],
         'the unsigned one is stopped': found['unsigned']['by'] == 'macOS' and 'Not Opened' in found['unsigned']['words'],
-        f"Apple's ticket server {'answers' if ask == 'answer' else 'does not answer'}": mac[-1].endswith('does not answer') == (ask == 'no-answer'),
+        f"Apple's ticket server {'answers' if ask == 'answer' else 'does not answer'}": any(line.endswith('does not answer') for line in mac) == (ask == 'no-answer'),
     }
     print('\n**Known answers**\n')
     for text, ok in known.items():

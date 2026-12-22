@@ -15,3 +15,4 @@ stub	The first 2,000 bytes of the attached one	made
 web-page	A web page with the name of an installer	made
 zip	A ZIP archive with the name of an installer	made
 empty	An empty file with the name of an installer	made
+needs-newer	Needs a macOS that does not exist yet, opened without the mark of a download	made

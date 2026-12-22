@@ -9,6 +9,12 @@ on:
       asks:
         description: Can the Mac ask Apple?
         default: '["answer", "no-answer"]'
+      day:
+        description: today, or the day the clock is moved to
+        default: today
+      names:
+        description: Which files (empty for all)
+        default: ''
 
 permissions:
   contents: read
@@ -29,10 +35,12 @@ jobs:
     timeout-minutes: 45
     env:
       ASK: ${{ matrix.ask }}
+      DAY: ${{ inputs.day }}
+      NAMES: ${{ inputs.names }}
     steps:
       - uses: actions/checkout@v7
       - name: Open every file and write down the words
-        run: ./others.sh "$ASK"
+        run: ./others.sh "$ASK" "$DAY" $NAMES
       - name: Read the results
         run: python3 others.py "$ASK" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
